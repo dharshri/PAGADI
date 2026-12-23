@@ -1,0 +1,2 @@
+# PAGADI
+Traditional Pagadi game
