@@ -220,8 +220,9 @@
           <button type="button" id="tabLocalMode" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-amber-500 text-stone-950 shadow">
             Pass &amp; Play / AI
           </button>
-          <button type="button" id="tabOnlineMode" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition text-amber-200/80 hover:text-amber-100">
-            🌐 Online Room
+          <button type="button" id="tabOnlineMode" disabled title="Online Room is currently disabled" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition text-amber-200/40 cursor-not-allowed flex items-center justify-center gap-1.5">
+            <span>🌐 Online Room</span>
+            <span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300/60 border border-amber-500/20">Soon</span>
           </button>
         </div>
 
@@ -641,7 +642,8 @@
         aiTimer: null,
         toastTimer: null,
         rafId: null,
-        pulseTime: 0
+        pulseTime: 0,
+        intro: { active: false, elapsed: 0, duration: 4.2, lastCue: -1 }
       };
 
       // =====================================================================
@@ -870,14 +872,14 @@
         });
 
         state.currentPlayerIdx = 0;
-        state.phase = 'READY_TO_ROLL';
+        state.phase = 'INTRO';
+        state.intro = { active: true, elapsed: 0, duration: 4.2, lastCue: -1 };
         setupModal.classList.add('hidden');
         victoryModal.classList.add('hidden');
 
         addLog(`Match started with ${state.players.length} players. Capture 1 opponent to unlock the inner ring!`);
         renderShells(false);
         updateUI();
-        scheduleAIIfNeeded();
       }
 
       function addLog(text) {
@@ -1248,7 +1250,9 @@
         bonusBadge.classList.toggle('hidden', !state.bonusRollPending);
 
         const isLocalControl = !online.active || (active.socketId && active.socketId === online.mySocketId);
-        if (state.phase === 'READY_TO_ROLL') {
+        if (state.phase === 'INTRO') {
+          turnInstruction.textContent = 'Drawing the PAGADI board & placing pawns...';
+        } else if (state.phase === 'READY_TO_ROLL') {
           turnInstruction.textContent = active.isAI
             ? 'AI is preparing to toss the cowrie shells...'
             : isLocalControl
@@ -1601,7 +1605,196 @@
         ctx.restore();
       }
 
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+      }
+
+      function easeOutBack(t) {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        const x = Math.max(0, Math.min(1, t));
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      }
+
+      function drawBoardIntro(elapsed) {
+        ctx.clearRect(0, 0, boardSize, boardSize);
+
+        // Warm parchment canvas background
+        ctx.fillStyle = '#f8ecd4';
+        ctx.fillRect(0, 0, boardSize, boardSize);
+
+        // Subtle checkerboard tiles fade in gently as lines draw
+        const tileAlpha = Math.min(1, elapsed / 1.15);
+        ctx.save();
+        ctx.globalAlpha = tileAlpha;
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            if (r === 2 && c === 2) continue;
+            const isInner = r >= 1 && r <= 3 && c >= 1 && c <= 3;
+            ctx.fillStyle = isInner
+              ? ((r + c) % 2 === 0 ? '#f4e3c1' : '#ead4a9')
+              : ((r + c) % 2 === 0 ? '#fdf6e7' : '#f5e8cc');
+            ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+          }
+        }
+        ctx.restore();
+
+        // PHASE 1A (0.00s - 0.65s): Draw 6 Horizontal Lines left-to-right
+        for (let r = 0; r <= 5; r++) {
+          const start = r * 0.075;
+          const prog = easeOutCubic((elapsed - start) / 0.24);
+          if (prog <= 0) continue;
+          const y = r * cellSize;
+          ctx.save();
+          ctx.strokeStyle = (r === 1 || r === 4) ? '#6b4226' : 'rgba(120, 82, 45, 0.55)';
+          ctx.lineWidth = (r === 1 || r === 4) ? 2.2 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(boardSize * prog, y);
+          ctx.stroke();
+          if (prog < 1) {
+            ctx.beginPath();
+            ctx.arc(boardSize * prog, y, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // PHASE 1B (0.60s - 1.25s): Draw 6 Vertical Lines top-to-bottom
+        for (let c = 0; c <= 5; c++) {
+          const start = 0.6 + c * 0.075;
+          const prog = easeOutCubic((elapsed - start) / 0.24);
+          if (prog <= 0) continue;
+          const x = c * cellSize;
+          ctx.save();
+          ctx.strokeStyle = (c === 1 || c === 4) ? '#6b4226' : 'rgba(120, 82, 45, 0.55)';
+          ctx.lineWidth = (c === 1 || c === 4) ? 2.2 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, boardSize * prog);
+          ctx.stroke();
+          if (prog < 1) {
+            ctx.beginPath();
+            ctx.arc(x, boardSize * prog, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Crisp inner 3x3 ring frame appears right as vertical lines finish (1.10s - 1.30s)
+        if (elapsed > 1.05) {
+          const a = Math.min(1, (elapsed - 1.05) / 0.25);
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.strokeStyle = '#6b4226';
+          ctx.lineWidth = 2.8;
+          ctx.strokeRect(cellSize, cellSize, cellSize * 3, cellSize * 3);
+          ctx.restore();
+        }
+
+        // PHASE 2 (1.25s - 2.25s): Draw the 4 Safe Homes one by one (Top, Right, Bottom, Left)
+        SEAT_DEFS.forEach((seat, idx) => {
+          const start = 1.25 + idx * 0.24;
+          const prog = Math.max(0, Math.min(1, (elapsed - start) / 0.26));
+          if (prog <= 0) return;
+          const [r, c] = seat.home;
+          const x = c * cellSize;
+          const y = r * cellSize;
+
+          ctx.save();
+          ctx.globalAlpha = easeOutCubic(prog);
+          ctx.fillStyle = seat.bgTint;
+          ctx.fillRect(x, y, cellSize, cellSize);
+
+          // Animate the two diagonal strokes of the safe home cross
+          const pad = cellSize * 0.16;
+          const d1 = easeOutCubic(Math.min(1, prog * 2));
+          const d2 = easeOutCubic(Math.max(0, (prog - 0.5) * 2));
+          ctx.strokeStyle = seat.color + '88';
+          ctx.lineWidth = Math.max(1.5, cellSize * 0.032);
+          ctx.beginPath();
+          ctx.moveTo(x + pad, y + pad);
+          ctx.lineTo(x + pad + (cellSize - 2 * pad) * d1, y + pad + (cellSize - 2 * pad) * d1);
+          if (d2 > 0) {
+            ctx.moveTo(x + cellSize - pad, y + pad);
+            ctx.lineTo(x + cellSize - pad - (cellSize - 2 * pad) * d2, y + pad + (cellSize - 2 * pad) * d2);
+          }
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // PHASE 3 (2.25s - 3.05s): Draw the Center Target Home (2,2) & blooming Lotus
+        if (elapsed >= 2.25) {
+          const prog = Math.max(0, Math.min(1, (elapsed - 2.25) / 0.78));
+          const cx = 2.5 * cellSize;
+          const cy = 2.5 * cellSize;
+          const boxScale = easeOutBack(Math.min(1, prog * 1.4));
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(boxScale, boxScale);
+          ctx.fillStyle = '#3b2313';
+          ctx.fillRect(-cellSize / 2, -cellSize / 2, cellSize, cellSize);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-cellSize / 2 + 2, -cellSize / 2 + 2, cellSize - 4, cellSize - 4);
+          ctx.restore();
+
+          if (prog > 0.25) {
+            const lotusScale = easeOutBack((prog - 0.25) / 0.75);
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(lotusScale, lotusScale);
+            ctx.translate(-cx, -cy);
+            drawTargetLotus(cx, cy, cellSize * 0.42);
+            ctx.restore();
+          }
+        }
+
+        // Subtle arrows & gates fade in at 2.85s - 3.25s
+        if (elapsed >= 2.85) {
+          const arrowAlpha = Math.min(1, (elapsed - 2.85) / 0.35);
+          ctx.save();
+          ctx.globalAlpha = arrowAlpha;
+          for (let i = 0; i < 16; i += 2) {
+            drawDirectionArrow(OUTER_RING[i], OUTER_RING[(i + 1) % 16], 'rgba(120, 74, 34, 0.30)', 0.95);
+          }
+          for (let i = 0; i < 8; i += 2) {
+            drawDirectionArrow(INNER_RING[i], INNER_RING[(i + 1) % 8], 'rgba(161, 98, 7, 0.38)', 0.85);
+          }
+          ctx.restore();
+        }
+
+        // PHASE 4 (3.05s - 4.20s): Drop & place each active player's pawns onto their homes
+        if (elapsed >= 3.05) {
+          const pawns = getPawnRenderList();
+          const totalPawns = Math.max(1, pawns.length);
+          const stagger = Math.min(0.065, 0.75 / totalPawns);
+
+          pawns.forEach((item, idx) => {
+            const pStart = 3.05 + idx * stagger;
+            const raw = (elapsed - pStart) / 0.32;
+            if (raw <= 0) return;
+            const t = Math.min(1, raw);
+            // Parabolic drop from above with gentle landing bounce
+            const lift = t < 0.78
+              ? (1 - easeOutCubic(t / 0.78)) * cellSize * 0.85
+              : Math.sin(((t - 0.78) / 0.22) * Math.PI) * cellSize * 0.1;
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, t * 3);
+            drawPawnToken(item.x, item.y, item.radius, item.player.seat, false, false, lift);
+            ctx.restore();
+          });
+        }
+      }
+
       function drawBoard() {
+        if (state.phase === 'INTRO' && state.intro.active) {
+          drawBoardIntro(state.intro.elapsed);
+          return;
+        }
         ctx.clearRect(0, 0, boardSize, boardSize);
 
         // 1. Draw 5x5 cells
@@ -1795,6 +1988,27 @@
         lastTs = ts;
         state.pulseTime += dt;
 
+        // Advance board drawing & pawn placement intro (<= 4.2s)
+        if (state.phase === 'INTRO' && state.intro.active) {
+          state.intro.elapsed += dt;
+          const e = state.intro.elapsed;
+          // Gentle milestone audio cues (lines -> homes -> center -> pawns)
+          const cueStage = e < 0.6 ? 0 : e < 1.25 ? 1 : e < 2.25 ? 2 : e < 3.05 ? 3 : 4;
+          if (cueStage !== state.intro.lastCue) {
+            state.intro.lastCue = cueStage;
+            if (cueStage === 0 || cueStage === 1) playHopSound(cueStage);
+            else if (cueStage === 2) playHopSound(3);
+            else if (cueStage === 3) playHomeFanfare();
+            else if (cueStage === 4) playHopSound(5);
+          }
+          if (state.intro.elapsed >= state.intro.duration) {
+            state.intro.active = false;
+            state.phase = 'READY_TO_ROLL';
+            updateUI();
+            scheduleAIIfNeeded();
+          }
+        }
+
         // Advance pawn hop animation
         if (state.animatingPawn) {
           const anim = state.animatingPawn;
@@ -1982,8 +2196,10 @@
         onlineStatusNotice.classList.remove('hidden');
       }
 
+      const ONLINE_ENABLED = false;
+
       function setSetupTab(mode) {
-        const isOnline = mode === 'online';
+        const isOnline = ONLINE_ENABLED && mode === 'online';
         localSetupPanel.classList.toggle('hidden', isOnline);
         onlineSetupPanel.classList.toggle('hidden', !isOnline);
         tabLocalMode.className = `py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
@@ -1996,10 +2212,8 @@
 
       tabLocalMode.addEventListener('click', () => setSetupTab('local'));
       tabOnlineMode.addEventListener('click', () => {
+        if (!ONLINE_ENABLED) return;
         setSetupTab('online');
-        if (typeof window.io !== 'function') {
-          showOnlineNotice('Real-time online rooms run on the included Node.js server (pagadi-online.zip). Run it locally or deploy free on Render/Railway to play across devices—or use Pass & Play / AI right here!');
-        }
       });
 
       onlinePlayerCountSel.addEventListener('change', () => {
