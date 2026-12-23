@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAGADI</title>
+  <meta name="application-name" content="PAGADI" />
+  <meta property="og:title" content="PAGADI" />
+  <meta property="og:site_name" content="PAGADI" />
+  <meta name="twitter:title" content="PAGADI" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #1a120b;
+      --bg-surface: #261b12;
+      --bg-card: #322419;
+      --gold-accent: #e5b85c;
+      --gold-soft: #f5d896;
+      --ivory: #fdf6e9;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #3a2618 0%, #1a120b 65%, #120b06 100%);
+      color: var(--ivory);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .font-display {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+    .board-frame {
+      background: linear-gradient(145deg, #4b2f1d, #2b1a0e);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        inset 0 2px 3px rgba(255, 224, 166, 0.25),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.6);
+      border: 2px solid rgba(229, 184, 92, 0.45);
+    }
+    .cowrie-tray {
+      background: radial-gradient(circle at 50% 45%, #3d2219 0%, #24130d 75%, #180b07 100%);
+      box-shadow:
+        inset 0 6px 18px rgba(0, 0, 0, 0.75),
+        0 4px 14px rgba(0, 0, 0, 0.4);
+      border: 2px solid rgba(229, 184, 92, 0.4);
+    }
+    .shell-slot {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes shellShake {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+      20% { transform: translate(-7px, -10px) rotate(-22deg) scale(1.08); }
+      40% { transform: translate(8px, -14px) rotate(28deg) scale(1.12); }
+      60% { transform: translate(-6px, -6px) rotate(-18deg) scale(1.06); }
+      80% { transform: translate(5px, -11px) rotate(16deg) scale(1.09); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+    }
+    @keyframes shellLand {
+      0% { transform: translateY(-18px) scale(1.15); opacity: 0.85; }
+      65% { transform: translateY(3px) scale(0.96); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .shell-shaking {
+      animation: shellShake 0.28s infinite ease-in-out;
+    }
+    .shell-landed {
+      animation: shellLand 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .pulse-ring {
+      box-shadow: 0 0 0 0 rgba(229, 184, 92, 0.7);
+      animation: pulseGold 1.6s infinite;
+    }
+    @keyframes pulseGold {
+      0% { box-shadow: 0 0 0 0 rgba(229, 184, 92, 0.65); }
+      70% { box-shadow: 0 0 0 12px rgba(229, 184, 92, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(229, 184, 92, 0); }
+    }
+    .toast-enter {
+      animation: toastPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes toastPop {
+      0% { transform: translateY(10px) scale(0.94); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    /* Subtle scrollbar for modals */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1e150e; }
+    ::-webkit-scrollbar-thumb { background: #5a422d; border-radius: 3px; }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen select-none">
+
+  <!-- Top Navigation Header -->
+  <header class="w-full border-b border-amber-500/20 bg-black/30 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center shadow-lg border border-amber-200/40 shrink-0">
+          <svg class="w-5 h-5 text-stone-950" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.8 8.2L21.5 9.2L16.7 13.9L17.8 20.6L12 17.5L6.2 20.6L7.3 13.9L2.5 9.2L9.2 8.2L12 2Z"/>
+          </svg>
+        </div>
+        <div class="truncate flex items-center gap-2">
+          <h1 class="font-display text-xl sm:text-2xl font-extrabold tracking-wider text-amber-300 leading-none">PAGADI</h1>
+          <span id="onlineHeaderBadge" class="hidden text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"></span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btnSoundToggle" title="Toggle Sound" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-950/60 hover:bg-amber-900/70 text-amber-200 border border-amber-500/25 transition flex items-center gap-1">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline" id="soundLabel">Sound</span>
+        </button>
+        <button id="btnRules" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-950/60 hover:bg-amber-900/70 text-amber-200 border border-amber-500/25 transition">
+          ? Rules
+        </button>
+        <button id="btnNewGame" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-stone-950 transition shadow">
+          New Game
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-3 sm:py-5 flex flex-col lg:flex-row gap-4 lg:gap-6 items-center lg:items-start justify-center">
+
+    <!-- Left / Center: Board + Status Banner -->
+    <section class="w-full max-w-[540px] flex flex-col items-center gap-3">
+      <!-- Turn & Guidance Banner -->
+      <div id="turnBanner" class="w-full rounded-2xl px-4 py-2.5 bg-stone-900/80 border border-amber-500/30 flex items-center justify-between gap-3 shadow-lg">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="turnColorDot" class="w-3.5 h-3.5 rounded-full shrink-0 ring-2 ring-white/40"></span>
+          <div class="min-w-0">
+            <div id="turnPlayerTitle" class="text-sm font-bold text-amber-100 truncate">Setting up PAGADI...</div>
+            <div id="turnInstruction" class="text-xs text-amber-200/75 truncate">Configure players to begin</div>
+          </div>
+        </div>
+        <span id="bonusBadge" class="hidden shrink-0 text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40">
+          Bonus Roll!
+        </span>
+      </div>
+
+      <!-- 5x5 Canvas Board -->
+      <div class="board-frame w-full aspect-square rounded-2xl p-2 sm:p-3 relative">
+        <canvas id="boardCanvas" class="w-full h-full block rounded-xl cursor-pointer touch-manipulation"></canvas>
+        <!-- Floating Event Toast inside Board -->
+        <div id="boardToast" class="hidden pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-stone-950/90 border border-amber-400/60 text-amber-200 text-xs sm:text-sm font-bold shadow-2xl whitespace-nowrap">
+        </div>
+      </div>
+
+      <!-- Quick Legend -->
+      <div class="w-full flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-amber-100/65 px-2">
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-300/30 border border-amber-300/60"></span> Safe Home</span>
+        <span class="flex items-center gap-1"><span>↺</span> Outer: Anti-Clockwise</span>
+        <span class="flex items-center gap-1"><span>↻</span> Inner: Clockwise</span>
+        <span class="flex items-center gap-1"><span>🔓</span> Capture 1 opponent to enter inner ring</span>
+      </div>
+    </section>
+
+    <!-- Right Column: Cowrie Tray + Scoreboard + Move Log -->
+    <aside class="w-full max-w-[540px] lg:max-w-[380px] flex flex-col gap-3.5">
+
+      <!-- Cowrie Shell Dice Panel -->
+      <div class="rounded-2xl bg-stone-900/75 border border-amber-500/25 p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-amber-300/90">Cowrie Shells (4)</h2>
+            <p id="shellSubtext" class="text-[11px] text-amber-100/60">4 up = 4 (Extra) • 0 up = 8 (Extra)</p>
+          </div>
+          <div id="rollValuePill" class="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-400/35 text-center min-w-[68px]">
+            <div class="text-[10px] uppercase tracking-wider text-amber-200/70 leading-none">Roll</div>
+            <div id="rollValueText" class="text-xl font-extrabold text-amber-300 leading-tight">—</div>
+          </div>
+        </div>
+
+        <!-- Velvet Shell Tray -->
+        <div id="cowrieTray" class="cowrie-tray rounded-xl p-4 mb-3 flex items-center justify-around gap-2 min-h-[96px]">
+          <div class="shell-slot" data-shell="0"></div>
+          <div class="shell-slot" data-shell="1"></div>
+          <div class="shell-slot" data-shell="2"></div>
+          <div class="shell-slot" data-shell="3"></div>
+        </div>
+
+        <!-- Roll Button -->
+        <button id="btnRoll" class="w-full py-3 rounded-xl font-bold text-sm sm:text-base tracking-wide bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 shadow-lg transition active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed">
+          Toss Cowrie Shells (Space)
+        </button>
+      </div>
+
+      <!-- Live Scoreboard -->
+      <div class="rounded-2xl bg-stone-900/75 border border-amber-500/25 p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-widest text-amber-300/90">Scoreboard</h2>
+          <span class="text-[11px] text-amber-100/55">Goal: 4 Pawns Home</span>
+        </div>
+        <div id="scoreboardList" class="flex flex-col gap-2"></div>
+      </div>
+
+      <!-- Compact Activity Feed -->
+      <div class="rounded-2xl bg-stone-900/65 border border-amber-500/20 p-3.5 shadow-lg">
+        <h2 class="text-xs font-bold uppercase tracking-widest text-amber-300/80 mb-2">Match Log</h2>
+        <div id="matchLog" class="text-xs text-amber-100/75 space-y-1 max-h-32 overflow-y-auto pr-1"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Setup Modal -->
+  <div id="setupModal" class="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-[#241911] border border-amber-500/35 shadow-2xl overflow-hidden">
+      <div class="px-6 py-5 bg-gradient-to-r from-amber-900/40 via-stone-900/40 to-amber-900/40 border-b border-amber-500/20 text-center">
+        <h2 class="font-display text-3xl font-extrabold tracking-wider text-amber-300">PAGADI</h2>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4 max-h-[78vh] overflow-y-auto">
+        <!-- Play Mode Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black/40 border border-amber-500/20">
+          <button type="button" id="tabLocalMode" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-amber-500 text-stone-950 shadow">
+            Pass &amp; Play / AI
+          </button>
+          <button type="button" id="tabOnlineMode" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition text-amber-200/80 hover:text-amber-100">
+            🌐 Online Room
+          </button>
+        </div>
+
+        <!-- ONLINE MULTIPLAYER PANEL -->
+        <div id="onlineSetupPanel" class="hidden space-y-4">
+          <div id="onlineStatusNotice" class="hidden rounded-xl px-3.5 py-2.5 text-xs bg-amber-500/15 border border-amber-400/35 text-amber-200 leading-relaxed"></div>
+
+          <!-- Create / Join View -->
+          <div id="onlineJoinCreateView" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-amber-300/90 mb-1.5">Your Username</label>
+              <input type="text" id="onlineUsernameInput" maxlength="16" value="Player 1" placeholder="Enter your username..."
+                class="w-full rounded-xl bg-black/45 border border-amber-400/35 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 px-3 py-2.5 text-sm font-semibold text-amber-50 placeholder-amber-200/35 focus:outline-none" />
+            </div>
+
+            <!-- Create Room Box -->
+            <div class="rounded-2xl bg-stone-900/75 border border-amber-500/25 p-3.5 space-y-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Create a Private Room</div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] text-amber-200/70 mb-1">Players</label>
+                  <select id="onlinePlayerCount" class="w-full rounded-lg bg-black/50 border border-amber-500/30 px-2.5 py-2 text-xs font-semibold text-amber-100 focus:outline-none">
+                    <option value="2">2 Players</option>
+                    <option value="3">3 Players</option>
+                    <option value="4" selected>4 Players</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-amber-200/70 mb-1">AI Bots (Optional)</label>
+                  <select id="onlineAICount" class="w-full rounded-lg bg-black/50 border border-amber-500/30 px-2.5 py-2 text-xs font-semibold text-amber-100 focus:outline-none">
+                    <option value="0" selected>0 Bots (All Human)</option>
+                    <option value="1">1 Bot</option>
+                    <option value="2">2 Bots</option>
+                    <option value="3">3 Bots</option>
+                  </select>
+                </div>
+              </div>
+              <button type="button" id="btnCreateRoom" class="w-full py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 shadow transition">
+                Create Online Room
+              </button>
+            </div>
+
+            <!-- Join Room Box -->
+            <div class="rounded-2xl bg-stone-900/75 border border-amber-500/25 p-3.5 space-y-2.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Join with Room Code</div>
+              <div class="flex gap-2">
+                <input type="text" id="joinCodeInput" maxlength="5" placeholder="e.g. PGD7K"
+                  class="flex-1 uppercase tracking-widest font-mono rounded-xl bg-black/45 border border-amber-400/35 focus:border-amber-400 px-3 py-2 text-sm font-bold text-amber-100 placeholder-amber-200/30 focus:outline-none" />
+                <button type="button" id="btnJoinRoom" class="px-5 py-2 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-stone-950 transition shrink-0">
+                  Join
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Waiting Lobby View -->
+          <div id="onlineLobbyView" class="hidden space-y-4">
+            <div class="rounded-2xl bg-black/40 border border-amber-400/40 p-4 text-center space-y-2">
+              <div class="text-[11px] uppercase tracking-widest text-amber-200/70">Share Room Code with Friends</div>
+              <div class="flex items-center justify-center gap-2.5">
+                <span id="lobbyRoomCode" class="font-mono text-3xl font-extrabold tracking-[0.2em] text-amber-300">-----</span>
+                <button type="button" id="btnCopyRoomCode" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 transition">
+                  Copy
+                </button>
+              </div>
+              <div id="lobbySeatSummary" class="text-xs text-amber-100/70"></div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300/90">Players in Room</div>
+              <div id="lobbyMembersList" class="space-y-1.5"></div>
+            </div>
+
+            <div class="flex gap-2">
+              <button type="button" id="btnLeaveRoom" class="px-4 py-3 rounded-xl text-xs font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-500/25 transition">
+                Leave
+              </button>
+              <button type="button" id="btnStartOnlineMatch" class="flex-1 py-3 rounded-xl font-extrabold text-sm bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 shadow-lg transition disabled:opacity-45">
+                Start Online Match
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LOCAL / AI PANEL -->
+        <div id="localSetupPanel" class="space-y-5">
+        <!-- Player Count Selector -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-amber-300/90 mb-2">Number of Players</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-pcount="2" class="pcount-btn py-2.5 rounded-xl font-bold text-sm border transition">2 Players</button>
+            <button type="button" data-pcount="3" class="pcount-btn py-2.5 rounded-xl font-bold text-sm border transition">3 Players</button>
+            <button type="button" data-pcount="4" class="pcount-btn py-2.5 rounded-xl font-bold text-sm border transition">4 Players</button>
+          </div>
+        </div>
+
+        <!-- AI Bot Count Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-amber-300/90">Number of AI Bots</label>
+            <span id="botCountHint" class="text-[11px] text-amber-200/60">1 Human • 1 AI Bot</span>
+          </div>
+          <div id="aiCountButtons" class="grid gap-2"></div>
+        </div>
+
+        <!-- Player Slot Config -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-amber-300/90 mb-2">Player Names &amp; Roles</label>
+          <div id="setupPlayerRows" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Quick Rules Summary -->
+        <div class="rounded-xl bg-black/30 border border-amber-500/15 p-3.5 text-xs text-amber-100/80 space-y-1">
+          <div class="font-semibold text-amber-300 mb-1">Core Rules at a Glance:</div>
+          <div>• <strong>Outer Ring:</strong> Anti-clockwise • <strong>Inner Ring:</strong> Clockwise → Center Home.</div>
+          <div>• <strong>Unlock Inner Ring:</strong> Capture at least 1 opponent pawn to enter from your gate square.</div>
+          <div>• <strong>Bonus Rolls:</strong> Roll <strong>4</strong> or <strong>8</strong>, capture a pawn, or reach the Center Home!</div>
+        </div>
+
+        <button id="btnStartMatch" class="w-full py-3.5 rounded-xl font-extrabold text-base tracking-wide bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 shadow-xl transition active:scale-[0.99]">
+          Start PAGADI Match
+        </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-[#241911] border border-amber-500/35 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-amber-500/20 flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold text-amber-300">How to Play PAGADI</h3>
+        <button id="btnCloseRules" class="w-8 h-8 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-200 font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs sm:text-sm text-amber-100/85 max-h-[75vh] overflow-y-auto leading-relaxed">
+        <div>
+          <h4 class="font-bold text-amber-300 mb-1">1. The 5×5 Board &amp; Safe Homes</h4>
+          <p>Each player starts with <strong>4 pawns</strong> on their marked safe home square on the outer edge (Top, Right, Bottom, or Left). All four home squares and the center lotus square are safe zones where pawns cannot be captured.</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-amber-300 mb-1">2. 4 Cowrie Shells</h4>
+          <p>Toss 4 cowrie shells on your turn. Count how many land <strong>face-up</strong> (slit visible): <strong>1, 2, 3, or 4</strong>. If <strong>all 4 land face-down (0 up)</strong>, you score an <strong>ASHTA (8)</strong>!</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-amber-300 mb-1">3. Outer Ring → Inner Ring → Center Home</h4>
+          <p>Pawns travel <strong>anti-clockwise</strong> around the outer 16 squares. Once you have <strong>captured at least 1 opponent pawn</strong>, your inner-track gate (the square right before your home) unlocks, letting your pawns turn inward and travel <strong>clockwise</strong> around the inner 8 squares into the Center Home. Entering the Center Home requires an exact roll.</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-amber-300 mb-1">4. Extra Rolls</h4>
+          <p>You earn an immediate <strong>extra roll</strong> whenever you: roll <strong>4 (Chowka)</strong>, roll <strong>8 (Ashta)</strong>, <strong>capture</strong> an opponent pawn, or move a pawn into the <strong>Center Home</strong>.</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-amber-300 mb-1">5. Scoring</h4>
+          <p><strong>+2 pts</strong> per step moved • <strong>+50 pts</strong> per capture • <strong>+25 pts</strong> for unlocking the inner ring • <strong>+100 pts</strong> per pawn reaching Center Home • <strong>+200 pts</strong> victory bonus for the first player to finish all 4 pawns.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victoryModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-[#241911] border-2 border-amber-400/60 shadow-2xl p-6 text-center space-y-4">
+      <div class="text-5xl">👑</div>
+      <div>
+        <div class="text-xs font-bold uppercase tracking-widest text-amber-300">PAGADI Champion</div>
+        <h2 id="winnerName" class="font-display text-3xl font-extrabold text-white mt-1">Player 1</h2>
+        <p id="winnerSummary" class="text-sm text-amber-100/75 mt-1"></p>
+      </div>
+      <div id="finalStandings" class="text-left space-y-1.5 bg-black/30 rounded-2xl p-3.5 border border-amber-500/20"></div>
+      <div class="flex gap-2.5 pt-1">
+        <button id="btnPlayAgain" class="flex-1 py-3 rounded-xl font-bold bg-amber-500 hover:bg-amber-400 text-stone-950 transition">Play Again</button>
+        <button id="btnChangeSetup" class="flex-1 py-3 rounded-xl font-bold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-500/30 transition">Change Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =====================================================================
+      // 1. BOARD GEOMETRY & PATH DEFINITIONS (5x5 Grid, 0-indexed [row, col])
+      // =====================================================================
+      // Outer ring (16 squares) in ANTI-CLOCKWISE order starting from (0,2)
+      const OUTER_RING = [
+        [0, 2], [0, 1], [0, 0], [1, 0],
+        [2, 0], [3, 0], [4, 0], [4, 1],
+        [4, 2], [4, 3], [4, 4], [3, 4],
+        [2, 4], [1, 4], [0, 4], [0, 3]
+      ];
+
+      // Inner ring (8 squares) in CLOCKWISE order starting from (1,3)
+      const INNER_RING = [
+        [1, 3], [2, 3], [3, 3], [3, 2],
+        [3, 1], [2, 1], [1, 1], [1, 2]
+      ];
+
+      const TARGET_HOME = [2, 2];
+
+      // Seat configurations matching exact user coordinates: 0,2; 2,4; 4,2; 2,0
+      const SEAT_DEFS = [
+        {
+          id: 'top',
+          defaultName: 'Player 1',
+          home: [0, 2],
+          outerStartIdx: 0,   // (0,2) -> prev box is (0,3) -> enters inner at (1,3)
+          innerStartIdx: 0,   // (1,3) clockwise -> ... -> (1,2) -> (2,2)
+          gateCoord: [0, 3],
+          innerEntryCoord: [1, 3],
+          color: '#e13b3e',
+          colorLight: '#ff7b7d',
+          colorDark: '#8c171a',
+          bgTint: 'rgba(225, 59, 62, 0.18)'
+        },
+        {
+          id: 'right',
+          defaultName: 'Player 2',
+          home: [2, 4],
+          outerStartIdx: 12,  // (2,4) -> prev box is (3,4) -> enters inner at (3,3)
+          innerStartIdx: 2,   // (3,3) clockwise -> ... -> (2,3) -> (2,2)
+          gateCoord: [3, 4],
+          innerEntryCoord: [3, 3],
+          color: '#2563eb',
+          colorLight: '#60a5fa',
+          colorDark: '#1e3a8a',
+          bgTint: 'rgba(37, 99, 235, 0.18)'
+        },
+        {
+          id: 'bottom',
+          defaultName: 'Player 3',
+          home: [4, 2],
+          outerStartIdx: 8,   // (4,2) -> prev box is (4,1) -> enters inner at (3,1)
+          innerStartIdx: 4,   // (3,1) clockwise -> ... -> (3,2) -> (2,2)
+          gateCoord: [4, 1],
+          innerEntryCoord: [3, 1],
+          color: '#059669',
+          colorLight: '#34d399',
+          colorDark: '#065f46',
+          bgTint: 'rgba(5, 150, 105, 0.18)'
+        },
+        {
+          id: 'left',
+          defaultName: 'Player 4',
+          home: [2, 0],
+          outerStartIdx: 4,   // (2,0) -> prev box is (1,0) -> enters inner at (1,1)
+          innerStartIdx: 6,   // (1,1) clockwise -> ... -> (2,1) -> (2,2)
+          gateCoord: [1, 0],
+          innerEntryCoord: [1, 1],
+          color: '#d97706',
+          colorLight: '#fbbf24',
+          colorDark: '#78350f',
+          bgTint: 'rgba(217, 119, 6, 0.20)'
+        }
+      ];
+
+      // Build full 25-step coordinate path (0..15 outer, 16..23 inner, 24 target) for a seat
+      function buildSeatPath(seat) {
+        const path = [];
+        for (let i = 0; i < 16; i++) {
+          path.push(OUTER_RING[(seat.outerStartIdx + i) % 16]);
+        }
+        for (let i = 0; i < 8; i++) {
+          path.push(INNER_RING[(seat.innerStartIdx + i) % 8]);
+        }
+        path.push(TARGET_HOME);
+        return path;
+      }
+
+      SEAT_DEFS.forEach(s => { s.path = buildSeatPath(s); });
+
+      const SAFE_KEYS = new Set(['0,2', '2,4', '4,2', '2,0', '2,2']);
+      const coordKey = ([r, c]) => `${r},${c}`;
+
+      // For 2 players, place opposite each other: Bottom (4,2) vs Top (0,2)
+      const SEAT_ASSIGNMENTS = {
+        2: [2, 0],        // Bottom (Player 1) & Top (Player 2)
+        3: [2, 1, 0],     // Bottom, Right, Top
+        4: [2, 1, 0, 3]   // Bottom, Right, Top, Left
+      };
+
+      // =====================================================================
+      // 2. SOUND SYNTHESIZER (Web Audio API - Zero External Files)
+      // =====================================================================
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playShellClatter() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        for (let i = 0; i < 6; i++) {
+          const t = now + i * 0.065 + Math.random() * 0.02;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(900 + Math.random() * 1400, t);
+          osc.frequency.exponentialRampToValueAtTime(320, t + 0.045);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.055);
+        }
+      }
+
+      function playHopSound(stepNum) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const base = 360 + (stepNum % 6) * 45;
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.08);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+      }
+
+      function playCaptureSound() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [520, 680, 880].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.09, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.17);
+        });
+      }
+
+      function playHomeFanfare() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.12, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.26);
+        });
+      }
+
+      // =====================================================================
+      // 3. GAME STATE
+      // =====================================================================
+      const BOT_NAMES = ['Bot Arya', 'Bot Vikram', 'Bot Kabir', 'Bot Maya'];
+      const HUMAN_NAMES = ['Player 1', 'Player 2', 'Player 3', 'Player 4'];
+
+      let setupConfig = {
+        playerCount: 2,
+        aiCount: 1,
+        slots: [
+          { name: 'Player 1', botName: BOT_NAMES[0], isAI: false },
+          { name: 'Player 2', botName: BOT_NAMES[1], isAI: true },
+          { name: 'Player 3', botName: BOT_NAMES[2], isAI: false },
+          { name: 'Player 4', botName: BOT_NAMES[3], isAI: false }
+        ]
+      };
+
+      function applyAICountToSlots() {
+        const maxBots = setupConfig.playerCount - 1;
+        setupConfig.aiCount = Math.max(0, Math.min(setupConfig.aiCount, maxBots));
+        const humanCount = setupConfig.playerCount - setupConfig.aiCount;
+        for (let i = 0; i < setupConfig.playerCount; i++) {
+          setupConfig.slots[i].isAI = i >= humanCount;
+        }
+      }
+
+      const online = {
+        active: false,
+        socket: null,
+        mySocketId: null,
+        room: null
+      };
+
+      const state = {
+        players: [],
+        currentPlayerIdx: 0,
+        phase: 'SETUP', // SETUP | READY_TO_ROLL | ROLLING | SELECT_PAWN | ANIMATING | GAME_OVER
+        currentRoll: null,
+        shellStates: [true, false, true, false], // true = face-up (slit)
+        selectableMoves: [], // [{ pawnIdx, stepsSeq, targetStep, targetCoord, willCapture, willFinish, entersInner }]
+        hoveredPawnIdx: null,
+        showCoords: false,
+        bonusRollPending: false,
+        winner: null,
+        particles: [],
+        animatingPawn: null, // { playerIdx, pawnIdx, seq, segIdx, segProgress, fromCoord, toCoord, onComplete }
+        aiTimer: null,
+        toastTimer: null,
+        rafId: null,
+        pulseTime: 0
+      };
+
+      // =====================================================================
+      // 4. DOM REFERENCES
+      // =====================================================================
+      const canvas = document.getElementById('boardCanvas');
+      const ctx = canvas.getContext('2d');
+      const btnRoll = document.getElementById('btnRoll');
+      const rollValueText = document.getElementById('rollValueText');
+      const shellSubtext = document.getElementById('shellSubtext');
+      const shellSlots = Array.from(document.querySelectorAll('.shell-slot'));
+      const scoreboardList = document.getElementById('scoreboardList');
+      const matchLog = document.getElementById('matchLog');
+      const turnColorDot = document.getElementById('turnColorDot');
+      const turnPlayerTitle = document.getElementById('turnPlayerTitle');
+      const turnInstruction = document.getElementById('turnInstruction');
+      const bonusBadge = document.getElementById('bonusBadge');
+      const boardToast = document.getElementById('boardToast');
+
+      const setupModal = document.getElementById('setupModal');
+      const setupPlayerRows = document.getElementById('setupPlayerRows');
+      const rulesModal = document.getElementById('rulesModal');
+      const victoryModal = document.getElementById('victoryModal');
+
+      // =====================================================================
+      // 5. COWRIE SHELL SVG RENDERER
+      // =====================================================================
+      function renderShellSVG(isFaceUp, angleDeg = 0) {
+        if (isFaceUp) {
+          // Face-up: Ivory cowrie shell with dark serrated mouth slit
+          return `
+            <svg width="52" height="66" viewBox="0 0 52 66" style="transform: rotate(${angleDeg}deg); filter: drop-shadow(0 5px 6px rgba(0,0,0,0.55));">
+              <defs>
+                <radialGradient id="upGrad" cx="38%" cy="32%" r="68%">
+                  <stop offset="0%" stop-color="#fffdf7"/>
+                  <stop offset="65%" stop-color="#efe0c2"/>
+                  <stop offset="100%" stop-color="#c9ae7e"/>
+                </radialGradient>
+              </defs>
+              <ellipse cx="26" cy="33" rx="20" ry="28" fill="url(#upGrad)" stroke="#a88855" stroke-width="1.8"/>
+              <path d="M26 10 C22 22, 22 44, 26 56 C30 44, 30 22, 26 10 Z" fill="#3a2314"/>
+              <g stroke="#d7bc8e" stroke-width="1.6" stroke-linecap="round">
+                <line x1="17" y1="18" x2="23" y2="20"/>
+                <line x1="15" y1="25" x2="22" y2="26"/>
+                <line x1="14" y1="33" x2="22" y2="33"/>
+                <line x1="15" y1="41" x2="22" y2="40"/>
+                <line x1="17" y1="48" x2="23" y2="46"/>
+                <line x1="35" y1="18" x2="29" y2="20"/>
+                <line x1="37" y1="25" x2="30" y2="26"/>
+                <line x1="38" y1="33" x2="30" y2="33"/>
+                <line x1="37" y1="41" x2="30" y2="40"/>
+                <line x1="35" y1="48" x2="29" y2="46"/>
+              </g>
+            </svg>`;
+        } else {
+          // Face-down: Smooth glossy dome back of cowrie shell
+          return `
+            <svg width="52" height="66" viewBox="0 0 52 66" style="transform: rotate(${angleDeg}deg); filter: drop-shadow(0 5px 6px rgba(0,0,0,0.55));">
+              <defs>
+                <radialGradient id="downGrad" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#fff8eb"/>
+                  <stop offset="50%" stop-color="#d8be92"/>
+                  <stop offset="100%" stop-color="#8b6b43"/>
+                </radialGradient>
+              </defs>
+              <ellipse cx="26" cy="33" rx="20" ry="28" fill="url(#downGrad)" stroke="#755532" stroke-width="1.8"/>
+              <ellipse cx="19" cy="23" rx="5.5" ry="10" fill="rgba(255,255,255,0.45)" transform="rotate(-18 19 23)"/>
+              <circle cx="31" cy="40" r="2.2" fill="rgba(110,75,40,0.3)"/>
+              <circle cx="24" cy="46" r="1.6" fill="rgba(110,75,40,0.28)"/>
+            </svg>`;
+        }
+      }
+
+      function renderShells(shaking = false) {
+        shellSlots.forEach((slot, i) => {
+          const angle = shaking ? (Math.random() * 50 - 25) : ((i % 2 === 0 ? -1 : 1) * (6 + i * 3));
+          slot.innerHTML = renderShellSVG(state.shellStates[i], angle);
+          slot.classList.remove('shell-shaking', 'shell-landed');
+          if (shaking) {
+            slot.classList.add('shell-shaking');
+          } else {
+            void slot.offsetWidth;
+            slot.classList.add('shell-landed');
+          }
+        });
+      }
+
+      // =====================================================================
+      // 6. SETUP UI
+      // =====================================================================
+      function renderSetupModal() {
+        const maxBots = setupConfig.playerCount - 1;
+        if (setupConfig.aiCount > maxBots) {
+          setupConfig.aiCount = maxBots;
+          applyAICountToSlots();
+        }
+
+        document.querySelectorAll('.pcount-btn').forEach(btn => {
+          const cnt = Number(btn.dataset.pcount);
+          const active = cnt === setupConfig.playerCount;
+          btn.className = `pcount-btn py-2.5 rounded-xl font-bold text-sm border transition ${
+            active
+              ? 'bg-amber-500 text-stone-950 border-amber-300 shadow-lg'
+              : 'bg-stone-900/70 text-amber-200/80 border-amber-500/25 hover:bg-stone-800'
+          }`;
+        });
+
+        // Count actual active AI bots in the current playerCount slots
+        const activeSlots = setupConfig.slots.slice(0, setupConfig.playerCount);
+        const currentBots = activeSlots.filter(sl => sl.isAI).length;
+        const currentHumans = setupConfig.playerCount - currentBots;
+        setupConfig.aiCount = currentBots;
+
+        const botHint = document.getElementById('botCountHint');
+        botHint.textContent = `${currentHumans} Human${currentHumans === 1 ? '' : 's'} • ${currentBots} AI Bot${currentBots === 1 ? '' : 's'}`;
+
+        const aiCountButtons = document.getElementById('aiCountButtons');
+        aiCountButtons.style.gridTemplateColumns = `repeat(${maxBots + 1}, minmax(0, 1fr))`;
+        aiCountButtons.innerHTML = '';
+        for (let b = 0; b <= maxBots; b++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = b === setupConfig.aiCount;
+          btn.className = `py-2 rounded-xl font-bold text-xs sm:text-sm border transition ${
+            isActive
+              ? 'bg-indigo-500 text-white border-indigo-300 shadow-md'
+              : 'bg-stone-900/70 text-amber-200/80 border-amber-500/25 hover:bg-stone-800'
+          }`;
+          btn.textContent = b === 0 ? '0 Bots' : b === 1 ? '1 Bot' : `${b} Bots`;
+          btn.addEventListener('click', () => {
+            setupConfig.aiCount = b;
+            applyAICountToSlots();
+            renderSetupModal();
+          });
+          aiCountButtons.appendChild(btn);
+        }
+
+        const seatLabels = { top: 'Top Home', right: 'Right Home', bottom: 'Bottom Home', left: 'Left Home' };
+        const seatIndices = SEAT_ASSIGNMENTS[setupConfig.playerCount];
+        setupPlayerRows.innerHTML = '';
+
+        seatIndices.forEach((seatIdx, i) => {
+          const seat = SEAT_DEFS[seatIdx];
+          const slot = setupConfig.slots[i];
+          const isOnlyHuman = !slot.isAI && currentHumans <= 1;
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2.5 p-2.5 rounded-xl bg-stone-900/75 border border-amber-500/20';
+
+          const nameArea = slot.isAI
+            ? `<div class="text-sm font-semibold text-indigo-200 truncate px-1">${slot.botName}</div>
+               <div class="text-[10px] text-amber-200/55 px-1">${seatLabels[seat.id]} • Automated</div>`
+            : `<div class="relative flex items-center">
+                 <input type="text" maxlength="16" value="${slot.name.replace(/"/g, '&quot;')}" placeholder="Enter username..." data-slot-name="${i}"
+                   class="w-full rounded-lg bg-black/45 border border-amber-400/35 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 px-2.5 py-1.5 text-sm font-semibold text-amber-50 placeholder-amber-200/35 focus:outline-none transition" />
+               </div>
+               <div class="text-[10px] text-amber-200/55 mt-0.5 px-0.5">${seatLabels[seat.id]} • Enter username</div>`;
+
+          row.innerHTML = `
+            <span class="w-4 h-4 rounded-full shrink-0 ring-2 ring-white/30" style="background:${seat.color}"></span>
+            <div class="flex-1 min-w-0">${nameArea}</div>
+            <button type="button" data-slot-ai="${i}" ${isOnlyHuman ? 'disabled title="At least 1 human player is required"' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border transition shrink-0 ${
+              slot.isAI
+                ? 'bg-indigo-500/25 text-indigo-200 border-indigo-400/40 hover:bg-indigo-500/35'
+                : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40 hover:bg-emerald-500/30'
+            } ${isOnlyHuman ? 'opacity-60 cursor-not-allowed' : ''}">
+              ${slot.isAI ? '🤖 AI Bot' : '👤 Human'}
+            </button>
+          `;
+          setupPlayerRows.appendChild(row);
+        });
+
+        setupPlayerRows.querySelectorAll('[data-slot-name]').forEach(inp => {
+          inp.addEventListener('input', e => {
+            const idx = Number(e.target.dataset.slotName);
+            setupConfig.slots[idx].name = e.target.value;
+          });
+        });
+
+        setupPlayerRows.querySelectorAll('[data-slot-ai]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            const idx = Number(e.currentTarget.dataset.slotAi);
+            const togglingToAI = !setupConfig.slots[idx].isAI;
+            if (togglingToAI && currentHumans <= 1) return;
+            setupConfig.slots[idx].isAI = togglingToAI;
+            renderSetupModal();
+          });
+        });
+      }
+
+      // =====================================================================
+      // 7. CORE GAME ENGINE
+      // =====================================================================
+      function startNewMatch() {
+        if (online.active && online.socket) {
+          online.socket.emit('leave_room');
+        }
+        online.active = false;
+        online.room = null;
+        document.getElementById('onlineHeaderBadge').classList.add('hidden');
+        clearTimeout(state.aiTimer);
+        state.animatingPawn = null;
+        state.particles = [];
+        state.winner = null;
+        state.currentRoll = null;
+        state.selectableMoves = [];
+        state.hoveredPawnIdx = null;
+        state.bonusRollPending = false;
+        matchLog.innerHTML = '';
+
+        const seatIndices = SEAT_ASSIGNMENTS[setupConfig.playerCount];
+        state.players = seatIndices.map((seatIdx, i) => {
+          const seat = SEAT_DEFS[seatIdx];
+          const slot = setupConfig.slots[i];
+          const rawName = (slot.name || '').trim();
+          return {
+            index: i,
+            name: slot.isAI ? slot.botName : (rawName || HUMAN_NAMES[i]),
+            isAI: setupConfig.slots[i].isAI,
+            seat,
+            pawns: [0, 0, 0, 0], // step index along seat.path (0..24)
+            hasCaptured: false,
+            captures: 0,
+            finishedCount: 0,
+            score: 0
+          };
+        });
+
+        state.currentPlayerIdx = 0;
+        state.phase = 'READY_TO_ROLL';
+        setupModal.classList.add('hidden');
+        victoryModal.classList.add('hidden');
+
+        addLog(`Match started with ${state.players.length} players. Capture 1 opponent to unlock the inner ring!`);
+        renderShells(false);
+        updateUI();
+        scheduleAIIfNeeded();
+      }
+
+      function addLog(text) {
+        const div = document.createElement('div');
+        div.className = 'leading-snug py-0.5 border-b border-amber-500/10 last:border-0';
+        div.textContent = text;
+        matchLog.prepend(div);
+        while (matchLog.children.length > 25) {
+          matchLog.removeChild(matchLog.lastChild);
+        }
+      }
+
+      function showToast(msg, duration = 2000) {
+        clearTimeout(state.toastTimer);
+        boardToast.textContent = msg;
+        boardToast.classList.remove('hidden', 'toast-enter');
+        void boardToast.offsetWidth;
+        boardToast.classList.add('toast-enter');
+        state.toastTimer = setTimeout(() => {
+          boardToast.classList.add('hidden');
+        }, duration);
+      }
+
+      // Compute exact step sequence & destination for a pawn given roll
+      function computePawnMove(player, pawnIdx, roll) {
+        const currentStep = player.pawns[pawnIdx];
+        if (currentStep === 24) return null; // already finished
+
+        const seq = [];
+        let s = currentStep;
+        let entersInner = false;
+
+        for (let k = 0; k < roll; k++) {
+          if (s < 15) {
+            s = s + 1;
+          } else if (s === 15) {
+            // Gate square! Can only enter inner ring (16) if player hasCaptured
+            if (player.hasCaptured) {
+              s = 16;
+              entersInner = true;
+            } else {
+              // Loop back to outer home (0)
+              s = 0;
+            }
+          } else {
+            // Already on inner ring (16..23)
+            if (s + 1 > 24) return null; // overshot target home (2,2)
+            s = s + 1;
+            if (s === 24 && k < roll - 1) {
+              // Must land on (2,2) with exact roll
+              return null;
+            }
+          }
+          seq.push(s);
+        }
+
+        const targetStep = seq[seq.length - 1];
+        const targetCoord = player.seat.path[targetStep];
+        const targetKey = coordKey(targetCoord);
+        const isSafe = SAFE_KEYS.has(targetKey);
+
+        // Check opponent pawns at targetCoord
+        const victims = [];
+        if (!isSafe) {
+          state.players.forEach(other => {
+            if (other.index === player.index) return;
+            other.pawns.forEach((oStep, oPawnIdx) => {
+              if (oStep === 24) return;
+              const oCoord = other.seat.path[oStep];
+              if (oCoord[0] === targetCoord[0] && oCoord[1] === targetCoord[1]) {
+                victims.push({ playerIdx: other.index, pawnIdx: oPawnIdx });
+              }
+            });
+          });
+        }
+
+        return {
+          pawnIdx,
+          fromStep: currentStep,
+          stepsSeq: seq,
+          targetStep,
+          targetCoord,
+          willCapture: victims.length > 0,
+          victims,
+          willFinish: targetStep === 24,
+          entersInner,
+          isSafe
+        };
+      }
+
+      function getLegalMoves(player, roll) {
+        const moves = [];
+        for (let i = 0; i < 4; i++) {
+          const m = computePawnMove(player, i, roll);
+          if (m) moves.push(m);
+        }
+        return moves;
+      }
+
+      // =====================================================================
+      // 8. TOSSING COWRIE SHELLS
+      // =====================================================================
+      function triggerRoll() {
+        if (state.phase !== 'READY_TO_ROLL') return;
+        ensureAudio();
+        if (online.active && online.socket) {
+          online.socket.emit('roll_shells');
+          return;
+        }
+        state.phase = 'ROLLING';
+        state.hoveredPawnIdx = null;
+        state.bonusRollPending = false;
+        btnRoll.disabled = true;
+        rollValueText.textContent = '…';
+        playShellClatter();
+
+        let ticks = 0;
+        const shuffleInterval = setInterval(() => {
+          state.shellStates = [0, 1, 2, 3].map(() => Math.random() < 0.5);
+          renderShells(true);
+          ticks++;
+          if (ticks >= 7) {
+            clearInterval(shuffleInterval);
+            finalizeRoll();
+          }
+        }, 75);
+      }
+
+      function finalizeRoll() {
+        state.shellStates = [0, 1, 2, 3].map(() => Math.random() < 0.5);
+        const upCount = state.shellStates.filter(Boolean).length;
+        const rollValue = upCount === 0 ? 8 : upCount;
+        state.currentRoll = rollValue;
+        renderShells(false);
+
+        const player = state.players[state.currentPlayerIdx];
+        const rollLabel = rollValue === 8 ? '8 (ASHTA!)' : rollValue === 4 ? '4 (CHOWKA!)' : `${rollValue}`;
+        rollValueText.textContent = rollValue;
+        shellSubtext.textContent = `${upCount} face-up → Move ${rollValue}${rollValue === 4 || rollValue === 8 ? ' • Extra Roll!' : ''}`;
+
+        const legal = getLegalMoves(player, rollValue);
+        state.selectableMoves = legal;
+
+        if (rollValue === 8) showToast(`✨ ASHTA (8)! Extra roll earned!`);
+        else if (rollValue === 4) showToast(`✨ CHOWKA (4)! Extra roll earned!`);
+
+        if (legal.length === 0) {
+          addLog(`${player.name} rolled ${rollLabel} — no legal moves.`);
+          showToast(`No legal moves for ${rollValue}. Turn passes.`);
+          state.phase = 'ANIMATING';
+          updateUI();
+          setTimeout(() => advanceTurn(false), 1100);
+          return;
+        }
+
+        // If all legal moves are identical (e.g., all pawns at home 0), or only 1 legal move:
+        const distinctFromSteps = new Set(legal.map(m => m.fromStep));
+        if (!player.isAI && (legal.length === 1 || distinctFromSteps.size === 1)) {
+          addLog(`${player.name} rolled ${rollLabel}.`);
+          state.phase = 'SELECT_PAWN';
+          updateUI();
+          // Auto-move after brief beat for smooth UX when only one distinct choice exists
+          setTimeout(() => {
+            if (state.phase === 'SELECT_PAWN' && state.currentPlayerIdx === player.index) {
+              executeMove(legal[0]);
+            }
+          }, 420);
+          return;
+        }
+
+        addLog(`${player.name} rolled ${rollLabel}.`);
+        state.phase = 'SELECT_PAWN';
+        updateUI();
+
+        if (player.isAI) {
+          state.aiTimer = setTimeout(() => {
+            const chosen = pickBestAIMove(player, legal);
+            executeMove(chosen);
+          }, 650);
+        }
+      }
+
+      // =====================================================================
+      // 9. AI DECISION ENGINE
+      // =====================================================================
+      function isSquareThreatened(player, coord) {
+        const key = coordKey(coord);
+        if (SAFE_KEYS.has(key)) return false;
+        for (const other of state.players) {
+          if (other.index === player.index) continue;
+          for (const oStep of other.pawns) {
+            if (oStep === 24) continue;
+            // Check if opponent can land on coord with 1,2,3,4,8
+            for (const r of [1, 2, 3, 4, 8]) {
+              const sim = computePawnMove(other, other.pawns.indexOf(oStep), r);
+              if (sim && sim.targetCoord[0] === coord[0] && sim.targetCoord[1] === coord[1]) {
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      function pickBestAIMove(player, legalMoves) {
+        let best = legalMoves[0];
+        let bestScore = -Infinity;
+
+        for (const m of legalMoves) {
+          let val = 0;
+          if (m.willFinish) val += 500;
+          if (m.willCapture) val += (player.hasCaptured ? 260 : 420) + m.victims.length * 40;
+          if (m.entersInner) val += 220;
+          if (m.isSafe) val += 65;
+
+          const fromCoord = player.seat.path[m.fromStep];
+          if (isSquareThreatened(player, fromCoord)) val += 85;
+          if (isSquareThreatened(player, m.targetCoord)) val -= 70;
+
+          // Prefer advancing pawns further along, or bringing a pawn out of home
+          if (m.fromStep === 0) val += 35;
+          val += m.targetStep * 4;
+          val += Math.random() * 8; // light tie-breaker
+
+          if (val > bestScore) {
+            bestScore = val;
+            best = m;
+          }
+        }
+        return best;
+      }
+
+      // =====================================================================
+      // 10. PAWN HOP ANIMATION & MOVE RESOLUTION
+      // =====================================================================
+      function executeMove(move) {
+        if (state.phase !== 'SELECT_PAWN') return;
+        if (online.active && online.socket) {
+          online.socket.emit('select_pawn', { pawnIdx: move.pawnIdx });
+          return;
+        }
+        const player = state.players[state.currentPlayerIdx];
+        state.phase = 'ANIMATING';
+        state.selectableMoves = [];
+        state.hoveredPawnIdx = null;
+        updateUI();
+
+        const coordSeq = [player.seat.path[move.fromStep], ...move.stepsSeq.map(s => player.seat.path[s])];
+
+        state.animatingPawn = {
+          playerIdx: player.index,
+          pawnIdx: move.pawnIdx,
+          coordSeq,
+          segIdx: 0,
+          segProgress: 0,
+          move
+        };
+        playHopSound(0);
+      }
+
+      function completeMoveAnimation(anim) {
+        const player = state.players[anim.playerIdx];
+        const move = anim.move;
+        player.pawns[move.pawnIdx] = move.targetStep;
+
+        // Score for moving forward
+        player.score += state.currentRoll * 2;
+
+        let earnedExtraTurn = (state.currentRoll === 4 || state.currentRoll === 8);
+        let extraReason = (state.currentRoll === 8) ? 'Ashta (8)' : (state.currentRoll === 4 ? 'Chowka (4)' : '');
+
+        // Handle captures
+        if (move.willCapture) {
+          playCaptureSound();
+          const wasLocked = !player.hasCaptured;
+          player.hasCaptured = true;
+          player.captures += move.victims.length;
+          player.score += move.victims.length * 50;
+          if (wasLocked) player.score += 25;
+
+          const victimNames = new Set();
+          move.victims.forEach(v => {
+            const vp = state.players[v.playerIdx];
+            vp.pawns[v.pawnIdx] = 0; // send back to home!
+            victimNames.add(vp.name);
+          });
+
+          spawnBurst(move.targetCoord, player.seat.colorLight, 26);
+          earnedExtraTurn = true;
+          extraReason = 'Capture';
+
+          if (wasLocked) {
+            addLog(`⚔️ ${player.name} captured ${[...victimNames].join(', ')} (+75 pts) & UNLOCKED Inner Track!`);
+            showToast(`🔓 ${player.name} unlocked the Inner Track! Bonus Roll!`, 2400);
+          } else {
+            addLog(`⚔️ ${player.name} captured ${[...victimNames].join(', ')} (+${move.victims.length * 50} pts)!`);
+            showToast(`⚔️ Captured! +${move.victims.length * 50} pts & Bonus Roll!`, 2100);
+          }
+        }
+
+        // Handle reaching Target Home (2,2)
+        if (move.willFinish) {
+          playHomeFanfare();
+          player.finishedCount = player.pawns.filter(s => s === 24).length;
+          player.score += 100;
+          spawnBurst(TARGET_HOME, '#fbbf24', 36);
+          earnedExtraTurn = true;
+          extraReason = 'Reached Home';
+          addLog(`🏆 ${player.name} reached Center Home! (+100 pts)`);
+          showToast(`🏆 Center Home! +100 pts & Bonus Roll!`, 2200);
+        }
+
+        // Check Win Condition (all 4 pawns at 24)
+        if (player.finishedCount === 4) {
+          player.score += 200;
+          state.winner = player;
+          state.phase = 'GAME_OVER';
+          addLog(`👑 ${player.name} wins PAGADI with ${player.score} points!`);
+          updateUI();
+          showVictoryModal();
+          return;
+        }
+
+        advanceTurn(earnedExtraTurn, extraReason);
+      }
+
+      function advanceTurn(keepTurn, reason = '') {
+        state.currentRoll = null;
+        state.selectableMoves = [];
+        if (keepTurn) {
+          state.bonusRollPending = true;
+          if (reason) {
+            const p = state.players[state.currentPlayerIdx];
+            addLog(`🎲 ${p.name} gets a bonus roll (${reason})!`);
+          }
+        } else {
+          state.bonusRollPending = false;
+          state.currentPlayerIdx = (state.currentPlayerIdx + 1) % state.players.length;
+        }
+        state.phase = 'READY_TO_ROLL';
+        updateUI();
+        scheduleAIIfNeeded();
+      }
+
+      function scheduleAIIfNeeded() {
+        clearTimeout(state.aiTimer);
+        if (state.phase !== 'READY_TO_ROLL') return;
+        const player = state.players[state.currentPlayerIdx];
+        if (player && player.isAI) {
+          state.aiTimer = setTimeout(() => {
+            if (state.phase === 'READY_TO_ROLL' && state.players[state.currentPlayerIdx].isAI) {
+              triggerRoll();
+            }
+          }, 750);
+        }
+      }
+
+      // =====================================================================
+      // 11. UI UPDATES (SCOREBOARD, BANNER, VICTORY)
+      // =====================================================================
+      function updateUI() {
+        const active = state.players[state.currentPlayerIdx];
+        if (!active) return;
+
+        // Turn banner
+        turnColorDot.style.background = active.seat.color;
+        turnPlayerTitle.textContent = `${active.name}${active.isAI ? ' (AI)' : ''}'s Turn`;
+        bonusBadge.classList.toggle('hidden', !state.bonusRollPending);
+
+        const isLocalControl = !online.active || (active.socketId && active.socketId === online.mySocketId);
+        if (state.phase === 'READY_TO_ROLL') {
+          turnInstruction.textContent = active.isAI
+            ? 'AI is preparing to toss the cowrie shells...'
+            : isLocalControl
+              ? 'Click "Toss Cowrie Shells" or press Space to roll'
+              : `Waiting for ${active.name} to toss the cowrie shells...`;
+        } else if (state.phase === 'ROLLING') {
+          turnInstruction.textContent = 'Shuffling cowrie shells...';
+        } else if (state.phase === 'SELECT_PAWN') {
+          turnInstruction.textContent = active.isAI
+            ? `Rolled ${state.currentRoll} — AI is choosing a pawn...`
+            : isLocalControl
+              ? `Rolled ${state.currentRoll}! Tap a glowing pawn on the board to move`
+              : `Rolled ${state.currentRoll} — Waiting for ${active.name} to move...`;
+        } else if (state.phase === 'ANIMATING') {
+          turnInstruction.textContent = 'Moving pawn...';
+        } else if (state.phase === 'GAME_OVER') {
+          turnInstruction.textContent = `${state.winner.name} won the match!`;
+        }
+
+        // Roll button state
+        const isMyTurn = !online.active || (active.socketId && active.socketId === online.mySocketId);
+        const canHumanRoll = state.phase === 'READY_TO_ROLL' && !active.isAI && isMyTurn;
+        btnRoll.disabled = !canHumanRoll;
+        btnRoll.classList.toggle('pulse-ring', canHumanRoll);
+        if (state.phase === 'READY_TO_ROLL' && !state.currentRoll) {
+          rollValueText.textContent = '—';
+        }
+
+        // Scoreboard
+        scoreboardList.innerHTML = '';
+        state.players.forEach(p => {
+          const isTurn = p.index === state.currentPlayerIdx && state.phase !== 'GAME_OVER';
+          const card = document.createElement('div');
+          card.className = `rounded-xl p-2.5 border transition ${
+            isTurn
+              ? 'bg-amber-950/65 border-amber-400/70 shadow-md'
+              : 'bg-black/25 border-amber-500/15'
+          }`;
+
+          const pips = [0, 1, 2, 3].map(idx => {
+            const done = p.pawns[idx] === 24;
+            const inner = p.pawns[idx] >= 16 && p.pawns[idx] < 24;
+            return `<span class="w-2.5 h-2.5 rounded-full inline-block border" style="background:${
+              done ? '#fbbf24' : inner ? p.seat.colorLight : 'transparent'
+            }; border-color:${done ? '#fde68a' : p.seat.colorLight}"></span>`;
+          }).join('');
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3.5 h-3.5 rounded-full shrink-0 ring-2 ${isTurn ? 'ring-amber-300' : 'ring-white/25'}" style="background:${p.seat.color}"></span>
+                <span class="text-sm font-bold text-amber-50 truncate">${p.name}</span>
+                ${p.isAI ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-200 font-semibold">AI</span>' : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-base font-extrabold text-amber-300">${p.score}</span>
+                <span class="text-[10px] text-amber-200/60 ml-0.5">pts</span>
+              </div>
+            </div>
+            <div class="mt-1.5 flex items-center justify-between text-[11px] text-amber-100/70">
+              <div class="flex items-center gap-2">
+                <span>⚔️ ${p.captures}</span>
+                <span class="${p.hasCaptured ? 'text-emerald-300 font-semibold' : 'text-amber-200/45'}">
+                  ${p.hasCaptured ? '🔓 Inner Open' : '🔒 Inner Locked'}
+                </span>
+              </div>
+              <div class="flex items-center gap-1" title="Pawns Home (${p.finishedCount}/4)">
+                ${pips}
+              </div>
+            </div>
+          `;
+          scoreboardList.appendChild(card);
+        });
+      }
+
+      function showVictoryModal() {
+        const w = state.winner;
+        document.getElementById('winnerName').textContent = w.name;
+        document.getElementById('winnerSummary').textContent = `Finished all 4 pawns in Center Home with ${w.score} points and ${w.captures} captures!`;
+
+        const sorted = [...state.players].sort((a, b) => b.finishedCount - a.finishedCount || b.score - a.score);
+        const standingsEl = document.getElementById('finalStandings');
+        standingsEl.innerHTML = sorted.map((p, rank) => `
+          <div class="flex items-center justify-between text-xs sm:text-sm py-1 border-b border-amber-500/10 last:border-0">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-amber-300 w-5">#${rank + 1}</span>
+              <span class="w-3 h-3 rounded-full" style="background:${p.seat.color}"></span>
+              <span class="font-semibold text-amber-50">${p.name}</span>
+            </div>
+            <div class="text-amber-200/80">
+              <span class="font-bold text-amber-300">${p.score} pts</span> • ${p.finishedCount}/4 Home
+            </div>
+          </div>
+        `).join('');
+
+        victoryModal.classList.remove('hidden');
+      }
+
+      // =====================================================================
+      // 12. CANVAS BOARD RENDERER & PARTICLE EFFECTS
+      // =====================================================================
+      let boardSize = 500;
+      let cellSize = 100;
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        boardSize = Math.max(240, Math.floor(rect.width));
+        canvas.width = Math.floor(boardSize * dpr);
+        canvas.height = Math.floor(boardSize * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cellSize = boardSize / 5;
+      }
+
+      function cellCenter(r, c) {
+        return { x: (c + 0.5) * cellSize, y: (r + 0.5) * cellSize };
+      }
+
+      function spawnBurst(coord, color, count = 20) {
+        const center = cellCenter(coord[0], coord[1]);
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.5 + Math.random() * 4.2;
+          state.particles.push({
+            x: center.x,
+            y: center.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 2.5 + Math.random() * 3.5,
+            color,
+            alpha: 1,
+            decay: 0.022 + Math.random() * 0.02
+          });
+        }
+      }
+
+      function drawCrossMotif(x, y, size, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(1.2, size * 0.03);
+        ctx.beginPath();
+        const pad = size * 0.16;
+        ctx.moveTo(x + pad, y + pad);
+        ctx.lineTo(x + size - pad, y + size - pad);
+        ctx.moveTo(x + size - pad, y + pad);
+        ctx.lineTo(x + pad, y + size - pad);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTargetLotus(cx, cy, radius) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        const petals = 8;
+        for (let i = 0; i < petals; i++) {
+          ctx.rotate((Math.PI * 2) / petals);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(radius * 0.32, -radius * 0.55, 0, -radius * 0.92);
+          ctx.quadraticCurveTo(-radius * 0.32, -radius * 0.55, 0, 0);
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(245, 194, 78, 0.34)' : 'rgba(217, 119, 6, 0.25)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawDirectionArrow(fromCoord, toCoord, color, scale = 1) {
+        const a = cellCenter(fromCoord[0], fromCoord[1]);
+        const b = cellCenter(toCoord[0], toCoord[1]);
+        const mx = (a.x + b.x) * 0.5;
+        const my = (a.y + b.y) * 0.5;
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        const len = cellSize * 0.085 * scale;
+
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(ang);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(len, 0);
+        ctx.lineTo(-len * 0.75, -len * 0.65);
+        ctx.lineTo(-len * 0.35, 0);
+        ctx.lineTo(-len * 0.75, len * 0.65);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Compute pixel positions for every pawn on the board (for drawing AND hit-testing)
+      function getPawnRenderList() {
+        const cellBuckets = new Map();
+        const items = [];
+
+        state.players.forEach(p => {
+          p.pawns.forEach((step, pawnIdx) => {
+            if (state.animatingPawn &&
+                state.animatingPawn.playerIdx === p.index &&
+                state.animatingPawn.pawnIdx === pawnIdx) {
+              return; // animated pawn drawn separately
+            }
+            const coord = p.seat.path[step];
+            const key = coordKey(coord);
+            if (!cellBuckets.has(key)) cellBuckets.set(key, []);
+            cellBuckets.get(key).push({ player: p, pawnIdx, step, coord });
+          });
+        });
+
+        cellBuckets.forEach((group) => {
+          const count = group.length;
+          const center = cellCenter(group[0].coord[0], group[0].coord[1]);
+          const baseRadius = count === 1 ? cellSize * 0.22 : count <= 4 ? cellSize * 0.165 : cellSize * 0.135;
+
+          group.forEach((entry, i) => {
+            let ox = 0, oy = 0;
+            if (count === 2) {
+              ox = (i === 0 ? -1 : 1) * cellSize * 0.17;
+              oy = (i === 0 ? -1 : 1) * cellSize * 0.06;
+            } else if (count === 3) {
+              const angles = [-Math.PI / 2, Math.PI / 6, (5 * Math.PI) / 6];
+              ox = Math.cos(angles[i]) * cellSize * 0.19;
+              oy = Math.sin(angles[i]) * cellSize * 0.19;
+            } else if (count >= 4) {
+              const cols = Math.ceil(Math.sqrt(count));
+              const rowIdx = Math.floor(i / cols);
+              const colIdx = i % cols;
+              const spacing = cellSize * 0.24;
+              ox = (colIdx - (cols - 1) / 2) * spacing;
+              oy = (rowIdx - (Math.ceil(count / cols) - 1) / 2) * spacing;
+            }
+            items.push({
+              ...entry,
+              x: center.x + ox,
+              y: center.y + oy,
+              radius: baseRadius
+            });
+          });
+        });
+
+        return items;
+      }
+
+      function drawPawnToken(x, y, radius, seat, isSelectable, isHovered, hopLift = 0) {
+        ctx.save();
+        const r = radius * 1.08;
+        const baseY = y + r * 0.48;
+        const drawBaseY = baseY - hopLift;
+        const hoverScale = isHovered ? 1.1 : 1.0;
+
+        // Ground shadow (stays on board while pawn hops)
+        ctx.beginPath();
+        ctx.ellipse(x, baseY + r * 0.12, r * (0.95 - Math.min(0.35, hopLift * 0.01)), r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.fill();
+
+        // Selectable pulsing ring around base
+        if (isSelectable) {
+          const pulse = 0.5 + 0.5 * Math.sin(state.pulseTime * 6.5);
+          ctx.beginPath();
+          ctx.ellipse(x, drawBaseY, r * (1.2 + pulse * 0.22), r * (0.62 + pulse * 0.12), 0, 0, Math.PI * 2);
+          ctx.strokeStyle = isHovered ? '#ffffff' : '#fde047';
+          ctx.lineWidth = isHovered ? 3.2 : 2.2;
+          ctx.stroke();
+        }
+
+        ctx.translate(x, drawBaseY);
+        ctx.scale(hoverScale, hoverScale);
+
+        // 1. Flared Royal Gold Pedestal Rim
+        const goldGrad = ctx.createLinearGradient(-r, 0, r, 0);
+        goldGrad.addColorStop(0, '#92641a');
+        goldGrad.addColorStop(0.35, '#fde68a');
+        goldGrad.addColorStop(0.7, '#d99b26');
+        goldGrad.addColorStop(1, '#784e10');
+
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.88, r * 0.38, 0, 0, Math.PI * 2);
+        ctx.fillStyle = goldGrad;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = isSelectable ? '#fef08a' : 'rgba(55, 30, 10, 0.7)';
+        ctx.stroke();
+
+        // 2. Sculpted Traditional Pagadi / Chalice Spire Body
+        const bodyGrad = ctx.createLinearGradient(-r * 0.75, -r * 0.4, r * 0.75, -r * 0.4);
+        bodyGrad.addColorStop(0, seat.colorDark);
+        bodyGrad.addColorStop(0.32, seat.colorLight);
+        bodyGrad.addColorStop(0.68, seat.color);
+        bodyGrad.addColorStop(1, seat.colorDark);
+
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.74, -r * 0.06);
+        ctx.bezierCurveTo(-r * 0.72, -r * 0.58, -r * 0.34, -r * 0.82, -r * 0.24, -r * 1.24);
+        ctx.lineTo(r * 0.24, -r * 1.24);
+        ctx.bezierCurveTo(r * 0.34, -r * 0.82, r * 0.72, -r * 0.58, r * 0.74, -r * 0.06);
+        ctx.quadraticCurveTo(0, r * 0.22, -r * 0.74, -r * 0.06);
+        ctx.closePath();
+        ctx.fillStyle = bodyGrad;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = isSelectable ? '#fef08a' : 'rgba(255,255,255,0.55)';
+        ctx.stroke();
+
+        // 3. Decorative Golden Waist Band
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.62, r * 0.46, r * 0.14, 0, 0, Math.PI);
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = Math.max(1.4, r * 0.11);
+        ctx.stroke();
+
+        // 4. Collar Ring beneath Crown
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 1.18, r * 0.34, r * 0.11, 0, 0, Math.PI * 2);
+        ctx.fillStyle = goldGrad;
+        ctx.fill();
+
+        // 5. Crown Head / Lotus Bud Finial
+        const headGrad = ctx.createRadialGradient(-r * 0.14, -r * 1.62, r * 0.05, 0, -r * 1.5, r * 0.48);
+        headGrad.addColorStop(0, '#ffffff');
+        headGrad.addColorStop(0.3, seat.colorLight);
+        headGrad.addColorStop(0.75, seat.color);
+        headGrad.addColorStop(1, seat.colorDark);
+
+        ctx.beginPath();
+        ctx.arc(0, -r * 1.52, r * 0.4, 0, Math.PI * 2);
+        ctx.fillStyle = headGrad;
+        ctx.fill();
+        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = isSelectable ? '#fef08a' : 'rgba(255,255,255,0.8)';
+        ctx.stroke();
+
+        // 6. Tiny Golden Tip Spire on Top of Crown
+        ctx.beginPath();
+        ctx.arc(0, -r * 1.96, r * 0.12, 0, Math.PI * 2);
+        ctx.fillStyle = '#fde68a';
+        ctx.fill();
+
+        // Glossy specular sheen on body
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.24, -r * 0.48, r * 0.1, r * 0.28, 0.22, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawBoard() {
+        ctx.clearRect(0, 0, boardSize, boardSize);
+
+        // 1. Draw 5x5 cells
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const x = c * cellSize;
+            const y = r * cellSize;
+            const isCenter = r === 2 && c === 2;
+            const isInner = r >= 1 && r <= 3 && c >= 1 && c <= 3 && !isCenter;
+            const isHome = SAFE_KEYS.has(`${r},${c}`) && !isCenter;
+
+            // Cell base color
+            if (isCenter) {
+              ctx.fillStyle = '#3b2313';
+            } else if (isInner) {
+              ctx.fillStyle = (r + c) % 2 === 0 ? '#f4e3c1' : '#ead4a9';
+            } else {
+              ctx.fillStyle = (r + c) % 2 === 0 ? '#fdf6e7' : '#f5e8cc';
+            }
+            ctx.fillRect(x, y, cellSize, cellSize);
+
+            // Home square color tint & safe cross motif
+            if (isHome) {
+              const ownerSeat = SEAT_DEFS.find(s => s.home[0] === r && s.home[1] === c);
+              if (ownerSeat) {
+                ctx.fillStyle = ownerSeat.bgTint;
+                ctx.fillRect(x, y, cellSize, cellSize);
+                drawCrossMotif(x, y, cellSize, ownerSeat.color + '55');
+              }
+            }
+
+            // Center Target (2,2) lotus motif
+            if (isCenter) {
+              drawTargetLotus(x + cellSize / 2, y + cellSize / 2, cellSize * 0.42);
+              ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+            }
+
+            // Subtle cell border
+            ctx.strokeStyle = isInner ? 'rgba(139, 94, 52, 0.45)' : 'rgba(120, 82, 45, 0.35)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(x, y, cellSize, cellSize);
+
+            // Optional coordinate label
+            if (state.showCoords) {
+              ctx.fillStyle = isCenter ? 'rgba(253, 230, 138, 0.75)' : 'rgba(92, 60, 32, 0.45)';
+              ctx.font = `600 ${Math.max(9, Math.floor(cellSize * 0.115))}px Inter, sans-serif`;
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'top';
+              ctx.fillText(`${r},${c}`, x + 5, y + 4);
+            }
+          }
+        }
+
+        // Bold border separating Outer Ring and Inner 3x3 Ring
+        ctx.strokeStyle = '#6b4226';
+        ctx.lineWidth = 2.8;
+        ctx.strokeRect(cellSize, cellSize, cellSize * 3, cellSize * 3);
+
+        // 2. Subtle directional arrows (Anti-clockwise outer, Clockwise inner)
+        for (let i = 0; i < 16; i += 2) {
+          drawDirectionArrow(OUTER_RING[i], OUTER_RING[(i + 1) % 16], 'rgba(120, 74, 34, 0.30)', 0.95);
+        }
+        for (let i = 0; i < 8; i += 2) {
+          drawDirectionArrow(INNER_RING[i], INNER_RING[(i + 1) % 8], 'rgba(161, 98, 7, 0.38)', 0.85);
+        }
+
+        // 3. Draw active players' Inner-Ring Entry Gates (Locked vs Unlocked!)
+        state.players.forEach(p => {
+          const s = p.seat;
+          const a = cellCenter(s.gateCoord[0], s.gateCoord[1]);
+          const b = cellCenter(s.innerEntryCoord[0], s.innerEntryCoord[1]);
+          const mx = (a.x + b.x) * 0.5;
+          const my = (a.y + b.y) * 0.5;
+
+          if (p.hasCaptured) {
+            // Glowing open gate arrow in player's color
+            drawDirectionArrow(s.gateCoord, s.innerEntryCoord, s.color, 1.35);
+          } else {
+            // Small subtle lock indicator on border
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(mx, my, cellSize * 0.11, 0, Math.PI * 2);
+            ctx.fillStyle = '#2b1b10';
+            ctx.fill();
+            ctx.strokeStyle = s.color;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.fillStyle = '#fde68a';
+            ctx.font = `${Math.max(8, Math.floor(cellSize * 0.11))}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🔒', mx, my + 0.5);
+            ctx.restore();
+          }
+        });
+
+        // 4. Highlight destination preview when human hovers/selects a pawn
+        if (state.phase === 'SELECT_PAWN' && state.selectableMoves.length > 0) {
+          const activePlayer = state.players[state.currentPlayerIdx];
+          const previewMove = state.hoveredPawnIdx !== null
+            ? state.selectableMoves.find(m => m.pawnIdx === state.hoveredPawnIdx)
+            : null;
+
+          if (previewMove) {
+            const dest = cellCenter(previewMove.targetCoord[0], previewMove.targetCoord[1]);
+            // Dotted path line
+            ctx.save();
+            ctx.strokeStyle = previewMove.willCapture ? '#ef4444' : activePlayer.seat.color;
+            ctx.lineWidth = 3;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            const startC = cellCenter(
+              activePlayer.seat.path[previewMove.fromStep][0],
+              activePlayer.seat.path[previewMove.fromStep][1]
+            );
+            ctx.moveTo(startC.x, startC.y);
+            previewMove.stepsSeq.forEach(s => {
+              const pt = cellCenter(activePlayer.seat.path[s][0], activePlayer.seat.path[s][1]);
+              ctx.lineTo(pt.x, pt.y);
+            });
+            ctx.stroke();
+            ctx.restore();
+
+            // Target highlight box
+            ctx.save();
+            ctx.fillStyle = previewMove.willCapture ? 'rgba(239, 68, 68, 0.28)' : 'rgba(250, 204, 21, 0.30)';
+            ctx.fillRect(previewMove.targetCoord[1] * cellSize + 3, previewMove.targetCoord[0] * cellSize + 3, cellSize - 6, cellSize - 6);
+            ctx.strokeStyle = previewMove.willCapture ? '#ef4444' : '#eab308';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(previewMove.targetCoord[1] * cellSize + 3, previewMove.targetCoord[0] * cellSize + 3, cellSize - 6, cellSize - 6);
+            ctx.restore();
+          }
+        }
+
+        // 5. Draw all stationary pawns
+        const activeP = state.players[state.currentPlayerIdx];
+        const canControlActive = activeP && !activeP.isAI && (!online.active || activeP.socketId === online.mySocketId);
+        const selectableSet = new Set(
+          (state.phase === 'SELECT_PAWN' && canControlActive)
+            ? state.selectableMoves.map(m => m.pawnIdx)
+            : []
+        );
+
+        const pawnsToDraw = getPawnRenderList();
+        // Draw non-selectable first, selectable on top for easy clicking
+        pawnsToDraw.sort((a, b) => {
+          const aSel = a.player.index === state.currentPlayerIdx && selectableSet.has(a.pawnIdx) ? 1 : 0;
+          const bSel = b.player.index === state.currentPlayerIdx && selectableSet.has(b.pawnIdx) ? 1 : 0;
+          return aSel - bSel;
+        });
+
+        pawnsToDraw.forEach(item => {
+          const isSel = item.player.index === state.currentPlayerIdx && selectableSet.has(item.pawnIdx);
+          const isHov = isSel && state.hoveredPawnIdx === item.pawnIdx;
+          drawPawnToken(item.x, item.y, item.radius, item.player.seat, isSel, isHov, 0);
+        });
+
+        // 6. Draw animated hopping pawn
+        if (state.animatingPawn) {
+          const anim = state.animatingPawn;
+          const p = state.players[anim.playerIdx];
+          const c0 = cellCenter(anim.coordSeq[anim.segIdx][0], anim.coordSeq[anim.segIdx][1]);
+          const c1 = cellCenter(anim.coordSeq[anim.segIdx + 1][0], anim.coordSeq[anim.segIdx + 1][1]);
+          const t = anim.segProgress;
+          const x = c0.x + (c1.x - c0.x) * t;
+          const y = c0.y + (c1.y - c0.y) * t;
+          const hopLift = Math.sin(t * Math.PI) * (cellSize * 0.28);
+          drawPawnToken(x, y, cellSize * 0.23, p.seat, false, false, hopLift);
+        }
+
+        // 7. Draw burst particles
+        state.particles.forEach(pt => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.alpha);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // =====================================================================
+      // 13. MAIN ANIMATION LOOP
+      // =====================================================================
+      let lastTs = 0;
+      function tick(ts) {
+        const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+        lastTs = ts;
+        state.pulseTime += dt;
+
+        // Advance pawn hop animation
+        if (state.animatingPawn) {
+          const anim = state.animatingPawn;
+          anim.segProgress += dt * 5.6; // crisp ~180ms per hop
+          if (anim.segProgress >= 1) {
+            anim.segIdx++;
+            anim.segProgress = 0;
+            if (anim.segIdx >= anim.coordSeq.length - 1) {
+              const finishedAnim = state.animatingPawn;
+              state.animatingPawn = null;
+              if (!finishedAnim.isRemote) {
+                completeMoveAnimation(finishedAnim);
+              }
+            } else {
+              playHopSound(anim.segIdx);
+            }
+          }
+        }
+
+        // Advance particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.08;
+          pt.alpha -= pt.decay;
+          if (pt.alpha <= 0) state.particles.splice(i, 1);
+        }
+
+        drawBoard();
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      // =====================================================================
+      // 14. CANVAS POINTER INTERACTION
+      // =====================================================================
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      function hitTestSelectablePawn(pt) {
+        if (state.phase !== 'SELECT_PAWN') return null;
+        const active = state.players[state.currentPlayerIdx];
+        if (!active || active.isAI) return null;
+        if (online.active && active.socketId !== online.mySocketId) return null;
+
+        const legalMap = new Map(state.selectableMoves.map(m => [m.pawnIdx, m]));
+        const rendered = getPawnRenderList().filter(item =>
+          item.player.index === active.index && legalMap.has(item.pawnIdx)
+        );
+
+        // First check direct token hit
+        let bestMove = null;
+        let bestDist = Infinity;
+        for (const item of rendered) {
+          const d = Math.hypot(pt.x - item.x, pt.y - item.y);
+          if (d <= Math.max(item.radius * 1.65, 22) && d < bestDist) {
+            bestDist = d;
+            bestMove = legalMap.get(item.pawnIdx);
+          }
+        }
+        if (bestMove) return bestMove;
+
+        // Fallback: if user tapped the square containing a selectable pawn
+        const c = Math.floor(pt.x / cellSize);
+        const r = Math.floor(pt.y / cellSize);
+        const inCell = rendered.find(item => item.coord[0] === r && item.coord[1] === c);
+        return inCell ? legalMap.get(inCell.pawnIdx) : null;
+      }
+
+      canvas.addEventListener('mousemove', e => {
+        const pt = getCanvasPoint(e);
+        const hit = hitTestSelectablePawn(pt);
+        state.hoveredPawnIdx = hit ? hit.pawnIdx : null;
+        canvas.style.cursor = hit ? 'pointer' : 'default';
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        state.hoveredPawnIdx = null;
+      });
+
+      canvas.addEventListener('click', e => {
+        ensureAudio();
+        const pt = getCanvasPoint(e);
+        const hit = hitTestSelectablePawn(pt);
+        if (hit) {
+          executeMove(hit);
+        }
+      });
+
+      // =====================================================================
+      // 15. BUTTON & KEYBOARD LISTENERS
+      // =====================================================================
+      btnRoll.addEventListener('click', () => triggerRoll());
+
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space' && setupModal.classList.contains('hidden') && rulesModal.classList.contains('hidden') && victoryModal.classList.contains('hidden')) {
+          const active = state.players[state.currentPlayerIdx];
+          if (state.phase === 'READY_TO_ROLL' && active && !active.isAI) {
+            e.preventDefault();
+            triggerRoll();
+          }
+        }
+      });
+
+      document.querySelectorAll('.pcount-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setupConfig.playerCount = Number(btn.dataset.pcount);
+          applyAICountToSlots();
+          renderSetupModal();
+        });
+      });
+
+      document.getElementById('btnStartMatch').addEventListener('click', () => {
+        ensureAudio();
+        startNewMatch();
+      });
+
+      document.getElementById('btnNewGame').addEventListener('click', () => {
+        clearTimeout(state.aiTimer);
+        renderSetupModal();
+        setupModal.classList.remove('hidden');
+      });
+
+      document.getElementById('btnPlayAgain').addEventListener('click', () => {
+        if (online.active && online.socket) {
+          online.socket.emit('rematch');
+        } else {
+          startNewMatch();
+        }
+      });
+
+      document.getElementById('btnChangeSetup').addEventListener('click', () => {
+        victoryModal.classList.add('hidden');
+        renderSetupModal();
+        setupModal.classList.remove('hidden');
+      });
+
+      document.getElementById('btnRules').addEventListener('click', () => {
+        rulesModal.classList.remove('hidden');
+      });
+
+      document.getElementById('btnCloseRules').addEventListener('click', () => {
+        rulesModal.classList.add('hidden');
+      });
+
+      rulesModal.addEventListener('click', e => {
+        if (e.target === rulesModal) rulesModal.classList.add('hidden');
+      });
+
+      document.getElementById('btnSoundToggle').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+        document.getElementById('soundLabel').textContent = soundEnabled ? 'Sound' : 'Muted';
+      });
+
+
+
+      // =====================================================================
+      // 15B. ONLINE MULTIPLAYER LOBBY & REAL-TIME SYNC
+      // =====================================================================
+      const tabLocalMode = document.getElementById('tabLocalMode');
+      const tabOnlineMode = document.getElementById('tabOnlineMode');
+      const localSetupPanel = document.getElementById('localSetupPanel');
+      const onlineSetupPanel = document.getElementById('onlineSetupPanel');
+      const onlineStatusNotice = document.getElementById('onlineStatusNotice');
+      const onlineJoinCreateView = document.getElementById('onlineJoinCreateView');
+      const onlineLobbyView = document.getElementById('onlineLobbyView');
+      const onlinePlayerCountSel = document.getElementById('onlinePlayerCount');
+      const onlineAICountSel = document.getElementById('onlineAICount');
+      const onlineHeaderBadge = document.getElementById('onlineHeaderBadge');
+
+      let lastSyncedLog = '';
+      let lastSyncedToast = '';
+      let remoteShuffleTimer = null;
+
+      function showOnlineNotice(msg) {
+        onlineStatusNotice.textContent = msg;
+        onlineStatusNotice.classList.remove('hidden');
+      }
+
+      function setSetupTab(mode) {
+        const isOnline = mode === 'online';
+        localSetupPanel.classList.toggle('hidden', isOnline);
+        onlineSetupPanel.classList.toggle('hidden', !isOnline);
+        tabLocalMode.className = `py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+          !isOnline ? 'bg-amber-500 text-stone-950 shadow' : 'text-amber-200/80 hover:text-amber-100'
+        }`;
+        tabOnlineMode.className = `py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+          isOnline ? 'bg-amber-500 text-stone-950 shadow' : 'text-amber-200/80 hover:text-amber-100'
+        }`;
+      }
+
+      tabLocalMode.addEventListener('click', () => setSetupTab('local'));
+      tabOnlineMode.addEventListener('click', () => {
+        setSetupTab('online');
+        if (typeof window.io !== 'function') {
+          showOnlineNotice('Real-time online rooms run on the included Node.js server (pagadi-online.zip). Run it locally or deploy free on Render/Railway to play across devices—or use Pass & Play / AI right here!');
+        }
+      });
+
+      onlinePlayerCountSel.addEventListener('change', () => {
+        const maxBots = Number(onlinePlayerCountSel.value) - 1;
+        const cur = Math.min(Number(onlineAICountSel.value), maxBots);
+        onlineAICountSel.innerHTML = '';
+        for (let b = 0; b <= maxBots; b++) {
+          const opt = document.createElement('option');
+          opt.value = String(b);
+          opt.textContent = b === 0 ? '0 Bots (All Human)' : b === 1 ? '1 Bot' : `${b} Bots`;
+          if (b === cur) opt.selected = true;
+          onlineAICountSel.appendChild(opt);
+        }
+      });
+
+      function ensureOnlineSocket() {
+        if (typeof window.io !== 'function') {
+          showOnlineNotice('Online multiplayer server is not attached in this standalone preview. Download and deploy pagadi-online.zip to host real-time rooms across devices!');
+          return null;
+        }
+        if (online.socket) return online.socket;
+        const sock = window.io();
+        online.socket = sock;
+
+        sock.on('connect', () => {
+          online.mySocketId = sock.id;
+          onlineStatusNotice.classList.add('hidden');
+        });
+
+        sock.on('room_error', msg => {
+          showOnlineNotice(msg);
+        });
+
+        sock.on('shells_rolling', () => {
+          state.phase = 'ROLLING';
+          rollValueText.textContent = '…';
+          playShellClatter();
+          clearInterval(remoteShuffleTimer);
+          remoteShuffleTimer = setInterval(() => {
+            state.shellStates = [0, 1, 2, 3].map(() => Math.random() < 0.5);
+            renderShells(true);
+          }, 75);
+          updateUI();
+        });
+
+        sock.on('pawn_move_anim', ({ playerIdx, pawnIdx, fromStep, stepsSeq }) => {
+          const p = state.players[playerIdx];
+          if (!p) return;
+          const coordSeq = [p.seat.path[fromStep], ...stepsSeq.map(st => p.seat.path[st])];
+          state.animatingPawn = {
+            playerIdx,
+            pawnIdx,
+            coordSeq,
+            segIdx: 0,
+            segProgress: 0,
+            isRemote: true
+          };
+          playHopSound(0);
+        });
+
+        sock.on('room_state', room => {
+          clearInterval(remoteShuffleTimer);
+          online.active = true;
+          online.room = room;
+          onlineHeaderBadge.textContent = `ROOM ${room.code}`;
+          onlineHeaderBadge.classList.remove('hidden');
+
+          if (room.status === 'LOBBY') {
+            renderOnlineLobby(room);
+            setupModal.classList.remove('hidden');
+            setSetupTab('online');
+            return;
+          }
+
+          // Sync live online game state
+          const g = room.game;
+          if (!g) return;
+          setupModal.classList.add('hidden');
+
+          state.players = g.players.map(gp => ({
+            ...gp,
+            seat: SEAT_DEFS[gp.seatIdx]
+          }));
+          state.currentPlayerIdx = g.currentPlayerIdx;
+          state.phase = g.phase;
+          state.currentRoll = g.currentRoll;
+          state.shellStates = g.shellStates;
+          state.selectableMoves = g.selectableMoves || [];
+          state.bonusRollPending = g.bonusRollPending;
+          state.winner = g.winnerIdx !== null ? state.players[g.winnerIdx] : null;
+
+          if (g.currentRoll !== null) {
+            rollValueText.textContent = g.currentRoll;
+            const ups = g.shellStates.filter(Boolean).length;
+            shellSubtext.textContent = `${ups} face-up → Move ${g.currentRoll}${g.currentRoll === 4 || g.currentRoll === 8 ? ' • Extra Roll!' : ''}`;
+            renderShells(false);
+          }
+
+          if (g.lastLog && g.lastLog !== lastSyncedLog) {
+            lastSyncedLog = g.lastLog;
+            addLog(g.lastLog);
+          }
+          if (g.lastToast && g.lastToast !== lastSyncedToast) {
+            lastSyncedToast = g.lastToast;
+            showToast(g.lastToast, 2200);
+          }
+
+          updateUI();
+          if (room.status === 'GAME_OVER' && state.winner) {
+            showVictoryModal();
+          } else {
+            victoryModal.classList.add('hidden');
+          }
+        });
+
+        return sock;
+      }
+
+      function renderOnlineLobby(room) {
+        onlineJoinCreateView.classList.add('hidden');
+        onlineLobbyView.classList.remove('hidden');
+        document.getElementById('lobbyRoomCode').textContent = room.code;
+
+        const maxHumans = room.playerCount - room.aiCount;
+        document.getElementById('lobbySeatSummary').textContent =
+          `${room.members.length}/${maxHumans} Human Players Joined • ${room.aiCount} AI Bot${room.aiCount === 1 ? '' : 's'}`;
+
+        const list = document.getElementById('lobbyMembersList');
+        list.innerHTML = room.members.map((m, idx) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-stone-900/80 border border-amber-500/20 text-xs sm:text-sm">
+            <span class="font-semibold text-amber-50">${m.name}${m.socketId === online.mySocketId ? ' (You)' : ''}</span>
+            <span class="text-[11px] font-bold ${m.socketId === room.hostId ? 'text-amber-300' : 'text-emerald-300'}">
+              ${m.socketId === room.hostId ? '👑 Host' : '● Ready'}
+            </span>
+          </div>
+        `).join('');
+
+        const startBtn = document.getElementById('btnStartOnlineMatch');
+        const isHost = room.hostId === online.mySocketId;
+        startBtn.disabled = !isHost;
+        startBtn.textContent = isHost
+          ? (room.members.length < maxHumans ? 'Start Now (Bots Fill Empty Seats)' : 'Start Online Match')
+          : 'Waiting for Host to Start...';
+      }
+
+      document.getElementById('btnCreateRoom').addEventListener('click', () => {
+        ensureAudio();
+        const sock = ensureOnlineSocket();
+        if (!sock) return;
+        sock.emit('create_room', {
+          username: document.getElementById('onlineUsernameInput').value,
+          playerCount: Number(onlinePlayerCountSel.value),
+          aiCount: Number(onlineAICountSel.value)
+        });
+      });
+
+      document.getElementById('btnJoinRoom').addEventListener('click', () => {
+        ensureAudio();
+        const sock = ensureOnlineSocket();
+        if (!sock) return;
+        const code = document.getElementById('joinCodeInput').value.trim();
+        if (!code) {
+          showOnlineNotice('Please enter a 5-character Room Code to join.');
+          return;
+        }
+        sock.emit('join_room', {
+          code,
+          username: document.getElementById('onlineUsernameInput').value
+        });
+      });
+
+      document.getElementById('btnCopyRoomCode').addEventListener('click', () => {
+        const code = document.getElementById('lobbyRoomCode').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(() => {});
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        const btn = document.getElementById('btnCopyRoomCode');
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+      });
+
+      document.getElementById('btnLeaveRoom').addEventListener('click', () => {
+        if (online.socket) online.socket.emit('leave_room');
+        online.active = false;
+        online.room = null;
+        onlineHeaderBadge.classList.add('hidden');
+        onlineLobbyView.classList.add('hidden');
+        onlineJoinCreateView.classList.remove('hidden');
+      });
+
+      document.getElementById('btnStartOnlineMatch').addEventListener('click', () => {
+        if (online.socket) online.socket.emit('start_match');
+      });
+
+      // =====================================================================
+      // 16. INITIALIZE ON LOAD
+      // =====================================================================
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = () => {
+        resizeCanvas();
+        renderShells(false);
+        renderSetupModal();
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+        state.rafId = requestAnimationFrame(tick);
+      };
+    })();
+  </script>
+</body>
+</html>
