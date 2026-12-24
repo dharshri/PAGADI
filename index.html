@@ -1327,7 +1327,9 @@
         rollValueText.textContent = rollValue;
         const isChainRoll = (rollValue === 4 || rollValue === 8);
 
-        if (isChainRoll) {
+        const activePawnsLeft = player.pawns.filter(step => step < 24).length;
+
+        if (isChainRoll && activePawnsLeft > 1) {
           state.usedBankThisTurn = true;
           const label = rollValue === 8 ? 'ASHTA (8)' : 'CHOWKA (4)';
           const bankedTotal = state.pendingRolls.reduce((a, b) => a + b, 0);
@@ -1338,6 +1340,15 @@
           state.selectableMoves = [];
           updateUI();
           scheduleAIIfNeeded();
+          return;
+        }
+
+        if (isChainRoll && activePawnsLeft === 1) {
+          const label = rollValue === 8 ? 'ASHTA (8)' : 'CHOWKA (4)';
+          state.bonusRollPending = true;
+          shellSubtext.textContent = `${upCount} up → ${label}! Moving last pawn + Bonus Toss!`;
+          showToast(`✨ ${label}! Moving final pawn + Bonus Toss!`, 2000);
+          enterMoveSelectionPhase();
           return;
         }
 
@@ -1361,6 +1372,7 @@
           state.pendingRolls = [];
           state.selectedRollChoice = null;
           state.selectableMoves = [];
+          state.bonusRollPending = false;
           state.phase = 'ANIMATING';
           updateUI();
           setTimeout(() => finishCurrentTurnSequence(), 1050);
