@@ -1476,11 +1476,12 @@
 
           spawnBurst(move.targetCoord, player.seat.colorLight, 26);
           state.bonusRollPending = true;
+          const keptNote = state.pendingRolls.length > 0 ? ` (${state.pendingRolls.join('+')} kept banked!)` : '';
           showToast(
             wasLocked
-              ? `🔓 ${player.name} unlocked the Inner Track! Bonus Roll!`
-              : `⚔️ Captured! +${move.victims.length * 50} pts & Bonus Roll!`,
-            2300
+              ? `🔓 Inner Track Unlocked! Bonus Toss!${keptNote}`
+              : `⚔️ Captured! +${move.victims.length * 50} pts & Bonus Toss!${keptNote}`,
+            2400
           );
         }
 
@@ -1503,7 +1504,19 @@
           return;
         }
 
-        // If player still has banked rolls remaining, let them play the next roll!
+        // If capture or Center Home earned a bonus roll, grant the toss IMMEDIATELY while keeping remaining banked rolls saved!
+        if (state.bonusRollPending) {
+          state.bonusRollPending = false;
+          if (state.pendingRolls.length > 0) {
+            state.usedBankThisTurn = true;
+          }
+          state.phase = 'READY_TO_ROLL';
+          updateUI();
+          scheduleAIIfNeeded();
+          return;
+        }
+
+        // Otherwise, if player still has banked rolls remaining, let them play the next roll!
         if (state.pendingRolls.length > 0) {
           enterMoveSelectionPhase();
         } else {
