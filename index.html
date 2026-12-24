@@ -180,6 +180,12 @@
       0% { transform: translateY(10px) scale(0.94); opacity: 0; }
       100% { transform: translateY(0) scale(1); opacity: 1; }
     }
+    .game-masked {
+      filter: blur(22px) brightness(0.28) saturate(0.4);
+      pointer-events: none;
+      user-select: none;
+      transition: filter 0.25s ease;
+    }
     .tour-highlight {
       position: relative;
       z-index: 45 !important;
@@ -241,6 +247,10 @@
         <button id="btnTour" title="Interactive Game Tour" class="themed-btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-medium transition">
           🧭 <span class="hidden sm:inline">Tour</span>
         </button>
+        <button id="btnPauseToggle" title="Pause / Resume Game" class="hidden themed-btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+          <span id="pauseIcon">⏸</span>
+          <span class="hidden sm:inline" id="pauseLabel">Pause</span>
+        </button>
         <button id="btnRules" class="themed-btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-medium transition">
           ? <span class="hidden sm:inline">Rules</span>
         </button>
@@ -252,7 +262,7 @@
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-3 sm:py-5 flex flex-col lg:flex-row gap-4 lg:gap-6 items-center lg:items-start justify-center">
+  <main id="gameMain" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-3 sm:py-5 flex flex-col lg:flex-row gap-4 lg:gap-6 items-center lg:items-start justify-center transition-[filter] duration-200">
 
     <!-- Left / Center: Board + Status Banner -->
     <section class="w-full max-w-[540px] flex flex-col items-center gap-3">
@@ -265,9 +275,14 @@
             <div id="turnInstruction" class="text-xs themed-secondary truncate">Configure players to begin</div>
           </div>
         </div>
-        <span id="bonusBadge" class="hidden shrink-0 text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-400 border border-amber-400/40">
-          Bonus Roll!
-        </span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="turnTimerBadge" class="hidden font-mono text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-500/15 themed-accent border border-amber-400/40" title="Time remaining to toss cowrie shells">
+            ⏱ 0:30
+          </span>
+          <span id="bonusBadge" class="hidden text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-400 border border-amber-400/40">
+            Bonus Roll!
+          </span>
+        </div>
       </div>
 
       <!-- Prominent Banked Move Choice Bar (visible when splitting vs combining banked 4/8 rolls) -->
@@ -489,6 +504,39 @@
           <h4 class="font-bold themed-accent mb-1">5. Scoring</h4>
           <p><strong>+2 pts</strong> per step moved • <strong>+50 pts</strong> per capture • <strong>+25 pts</strong> for unlocking the inner ring • <strong>+100 pts</strong> per pawn reaching Center Home • <strong>+200 pts</strong> victory bonus.</p>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Privacy Mask Overlay -->
+  <div id="pauseOverlay" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="themed-modal w-full max-w-sm rounded-3xl border-2 border-amber-400/60 shadow-2xl p-6 text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#5c3419] via-[#3b1f0d] to-[#1f0f06] flex items-center justify-center shadow-lg border border-amber-400/60 text-2xl">
+        ⏸
+      </div>
+      <h2 class="font-display text-2xl font-extrabold themed-accent">Game Paused</h2>
+      <div class="flex flex-col gap-2 pt-1">
+        <button id="btnResumeOverlay" class="w-full py-3 rounded-xl font-extrabold text-sm bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 shadow-lg transition">
+          ▶ Resume Game
+        </button>
+        <button id="btnQuitToSetup" class="w-full py-2.5 rounded-xl font-bold text-xs themed-btn-ghost transition">
+          New Game Setup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quit / New Game Confirmation Modal -->
+  <div id="quitConfirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="themed-modal w-full max-w-sm rounded-3xl border-2 border-amber-400/60 shadow-2xl p-6 text-center space-y-4">
+      <div class="text-3xl">⚠️</div>
+      <div>
+        <h3 class="font-display text-xl font-extrabold themed-accent">Start a New Game?</h3>
+        <p class="text-xs sm:text-sm themed-secondary mt-1.5">Are you sure you want to quit? Current game will be lost.</p>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button id="btnCancelQuit" class="flex-1 py-2.5 rounded-xl font-bold text-sm themed-btn-ghost transition">Cancel</button>
+        <button id="btnConfirmQuit" class="flex-1 py-2.5 rounded-xl font-extrabold text-sm bg-red-500 hover:bg-red-400 text-white shadow transition">Yes, Quit</button>
       </div>
     </div>
   </div>
@@ -746,7 +794,10 @@
         toastTimer: null,
         rafId: null,
         pulseTime: 0,
-        intro: { active: false, elapsed: 0, duration: 4.2, lastCue: -1 }
+        intro: { active: false, elapsed: 0, duration: 4.2, lastCue: -1 },
+        paused: false,
+        turnTimeLeft: 30,
+        turnTimerActive: false
       };
 
       // =====================================================================
@@ -771,7 +822,13 @@
       const turnPlayerTitle = document.getElementById('turnPlayerTitle');
       const turnInstruction = document.getElementById('turnInstruction');
       const bonusBadge = document.getElementById('bonusBadge');
+      const turnTimerBadge = document.getElementById('turnTimerBadge');
       const boardToast = document.getElementById('boardToast');
+      const gameMain = document.getElementById('gameMain');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const btnPauseToggle = document.getElementById('btnPauseToggle');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const pauseLabel = document.getElementById('pauseLabel');
 
       const setupModal = document.getElementById('setupModal');
       const setupPlayerRows = document.getElementById('setupPlayerRows');
@@ -779,6 +836,7 @@
       const btnStartMatch = document.getElementById('btnStartMatch');
       const rulesModal = document.getElementById('rulesModal');
       const victoryModal = document.getElementById('victoryModal');
+      const quitConfirmModal = document.getElementById('quitConfirmModal');
 
       // =====================================================================
       // 6. COLORFUL TIGER-COWRIE SVGs & 2D SCATTER PHYSICS ANIMATION
@@ -1141,6 +1199,88 @@
       // =====================================================================
       // 8. CORE GAME ENGINE WITH BANKED 4 & 8 ROLLS
       // =====================================================================
+      const TURN_TIMEOUT_SECONDS = 30;
+
+      function resetTurnTimer() {
+        state.turnTimeLeft = TURN_TIMEOUT_SECONDS;
+        const active = state.players[state.currentPlayerIdx];
+        state.turnTimerActive = Boolean(active && !active.isAI && state.phase === 'READY_TO_ROLL');
+        renderTimerBadge();
+      }
+
+      function renderTimerBadge() {
+        const active = state.players[state.currentPlayerIdx];
+        const show = Boolean(active && !active.isAI && state.phase === 'READY_TO_ROLL' && !state.paused);
+        turnTimerBadge.classList.toggle('hidden', !show);
+        if (!show) return;
+        const secs = Math.max(0, Math.ceil(state.turnTimeLeft));
+        const m = Math.floor(secs / 60);
+        const s = String(secs % 60).padStart(2, '0');
+        turnTimerBadge.textContent = `⏱ ${m}:${s}`;
+        if (secs <= 7) {
+          turnTimerBadge.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-full bg-red-500/25 text-red-400 border border-red-400/70 animate-pulse';
+        } else if (secs <= 12) {
+          turnTimerBadge.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-500/25 text-amber-400 border border-amber-400/60';
+        } else {
+          turnTimerBadge.className = 'font-mono text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-500/15 themed-accent border border-amber-400/40';
+        }
+      }
+
+      function handleTurnTimeout() {
+        if (state.phase !== 'READY_TO_ROLL' || state.paused) return;
+        const skipped = state.players[state.currentPlayerIdx];
+        state.turnTimerActive = false;
+        state.pendingRolls = [];
+        state.selectedRollChoice = null;
+        state.selectableMoves = [];
+        state.bonusRollPending = false;
+        state.usedBankThisTurn = false;
+        state.currentRoll = null;
+        showToast(`⏱ Time's up! ${skipped.name}'s turn skipped.`, 2400);
+        state.currentPlayerIdx = (state.currentPlayerIdx + 1) % state.players.length;
+        state.phase = 'READY_TO_ROLL';
+        resetTurnTimer();
+        updateUI();
+        scheduleAIIfNeeded();
+      }
+
+      function setPaused(shouldPause) {
+        if (state.phase === 'SETUP' || state.phase === 'GAME_OVER') {
+          state.paused = false;
+          gameMain.classList.remove('game-masked');
+          pauseOverlay.classList.add('hidden');
+          return;
+        }
+        state.paused = Boolean(shouldPause);
+        gameMain.classList.toggle('game-masked', state.paused);
+        pauseOverlay.classList.toggle('hidden', !state.paused);
+        pauseIcon.textContent = state.paused ? '▶' : '⏸';
+        pauseLabel.textContent = state.paused ? 'Resume' : 'Pause';
+
+        if (state.paused) {
+          clearTimeout(state.aiTimer);
+        } else {
+          renderTimerBadge();
+          // Resume AI cleanly if paused during an AI turn
+          const active = state.players[state.currentPlayerIdx];
+          if (active && active.isAI) {
+            if (state.phase === 'READY_TO_ROLL') {
+              scheduleAIIfNeeded();
+            } else if (state.phase === 'SELECT_PAWN') {
+              const playable = getAvailableRollChoices(active).filter(c => c.legal.length > 0);
+              if (playable.length > 0) {
+                state.aiTimer = setTimeout(() => {
+                  if (state.paused || state.phase !== 'SELECT_PAWN') return;
+                  const { choice, move } = pickBestAIMoveFromBank(active, playable);
+                  setSelectedRollChoice(choice);
+                  executeMove(move);
+                }, 550);
+              }
+            }
+          }
+        }
+      }
+
       function startNewMatch() {
         if (!validateUniqueNames()) return;
         clearTimeout(state.aiTimer);
@@ -1154,6 +1294,13 @@
         state.selectableMoves = [];
         state.hoveredPawnIdx = null;
         state.bonusRollPending = false;
+        state.paused = false;
+        state.turnTimeLeft = TURN_TIMEOUT_SECONDS;
+        state.turnTimerActive = false;
+        gameMain.classList.remove('game-masked');
+        pauseOverlay.classList.add('hidden');
+        pauseIcon.textContent = '⏸';
+        pauseLabel.textContent = 'Pause';
         matchLog.innerHTML = '';
 
         const seatIndices = SEAT_ASSIGNMENTS[setupConfig.playerCount];
@@ -1296,7 +1443,9 @@
       // 9. TOSSING COWRIE SHELLS (BANK 4 & 8 -> ROLL AGAIN -> CHOOSE MOVES!)
       // =====================================================================
       function triggerRoll() {
-        if (state.phase !== 'READY_TO_ROLL') return;
+        if (state.phase !== 'READY_TO_ROLL' || state.paused) return;
+        state.turnTimerActive = false;
+        renderTimerBadge();
         ensureAudio();
         if (state.pendingRolls.length === 0) {
           state.bonusRollPending = false;
@@ -1338,6 +1487,7 @@
           state.phase = 'READY_TO_ROLL';
           state.selectedRollChoice = null;
           state.selectableMoves = [];
+          resetTurnTimer();
           updateUI();
           scheduleAIIfNeeded();
           return;
@@ -1523,6 +1673,7 @@
             state.usedBankThisTurn = true;
           }
           state.phase = 'READY_TO_ROLL';
+          resetTurnTimer();
           updateUI();
           scheduleAIIfNeeded();
           return;
@@ -1545,11 +1696,13 @@
           // Consume the bonus roll so it only grants one extra turn
           state.bonusRollPending = false;
           state.phase = 'READY_TO_ROLL';
+          resetTurnTimer();
           updateUI();
           scheduleAIIfNeeded();
         } else {
           state.currentPlayerIdx = (state.currentPlayerIdx + 1) % state.players.length;
           state.phase = 'READY_TO_ROLL';
+          resetTurnTimer();
           updateUI();
           scheduleAIIfNeeded();
         }
@@ -1557,7 +1710,7 @@
 
       function scheduleAIIfNeeded() {
         clearTimeout(state.aiTimer);
-        if (state.phase !== 'READY_TO_ROLL') return;
+        if (state.phase !== 'READY_TO_ROLL' || state.paused) return;
         const player = state.players[state.currentPlayerIdx];
         if (player && player.isAI) {
           state.aiTimer = setTimeout(() => {
@@ -1680,7 +1833,11 @@
           turnInstruction.textContent = `${state.winner.name} won the match!`;
         }
 
-        const canHumanRoll = state.phase === 'READY_TO_ROLL' && !active.isAI;
+        const showPauseBtn = state.phase !== 'SETUP' && state.phase !== 'GAME_OVER';
+        btnPauseToggle.classList.toggle('hidden', !showPauseBtn);
+        renderTimerBadge();
+
+        const canHumanRoll = state.phase === 'READY_TO_ROLL' && !active.isAI && !state.paused;
         btnRoll.disabled = !canHumanRoll;
         btnRoll.classList.toggle('pulse-ring', canHumanRoll);
         btnRoll.textContent = state.pendingRolls.length > 0 && canHumanRoll
@@ -2372,7 +2529,7 @@
           drawPawnToken(item.x, item.y, item.radius, item.player.seat, isSel, isHov, 0);
         });
 
-        if (state.animatingPawn) {
+        if (!state.paused && state.animatingPawn) {
           const anim = state.animatingPawn;
           const p = state.players[anim.playerIdx];
           const c0 = cellCenter(anim.coordSeq[anim.segIdx][0], anim.coordSeq[anim.segIdx][1]);
@@ -2402,25 +2559,38 @@
       function tick(ts) {
         const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
         lastTs = ts;
-        state.pulseTime += dt;
-        stepShellPhysics(dt);
+        if (!state.paused) {
+          state.pulseTime += dt;
+          stepShellPhysics(dt);
 
-        if (state.phase === 'INTRO' && state.intro.active) {
-          state.intro.elapsed += dt;
-          const e = state.intro.elapsed;
-          const cueStage = e < 0.6 ? 0 : e < 1.25 ? 1 : e < 2.25 ? 2 : e < 3.05 ? 3 : 4;
-          if (cueStage !== state.intro.lastCue) {
-            state.intro.lastCue = cueStage;
-            if (cueStage === 0 || cueStage === 1) playHopSound(cueStage);
-            else if (cueStage === 2) playHopSound(3);
-            else if (cueStage === 3) playHomeFanfare();
-            else if (cueStage === 4) playHopSound(5);
+          // 60-second human toss timer (pauses automatically if Rules or Tour overlay is open)
+          const overlayOpen = !rulesModal.classList.contains('hidden') || !tourModal.classList.contains('hidden') || !setupModal.classList.contains('hidden') || !quitConfirmModal.classList.contains('hidden');
+          if (state.turnTimerActive && state.phase === 'READY_TO_ROLL' && !overlayOpen) {
+            state.turnTimeLeft -= dt;
+            renderTimerBadge();
+            if (state.turnTimeLeft <= 0) {
+              handleTurnTimeout();
+            }
           }
-          if (state.intro.elapsed >= state.intro.duration) {
-            state.intro.active = false;
-            state.phase = 'READY_TO_ROLL';
-            updateUI();
-            scheduleAIIfNeeded();
+
+          if (state.phase === 'INTRO' && state.intro.active) {
+            state.intro.elapsed += dt;
+            const e = state.intro.elapsed;
+            const cueStage = e < 0.6 ? 0 : e < 1.25 ? 1 : e < 2.25 ? 2 : e < 3.05 ? 3 : 4;
+            if (cueStage !== state.intro.lastCue) {
+              state.intro.lastCue = cueStage;
+              if (cueStage === 0 || cueStage === 1) playHopSound(cueStage);
+              else if (cueStage === 2) playHopSound(3);
+              else if (cueStage === 3) playHomeFanfare();
+              else if (cueStage === 4) playHopSound(5);
+            }
+            if (state.intro.elapsed >= state.intro.duration) {
+              state.intro.active = false;
+              state.phase = 'READY_TO_ROLL';
+              resetTurnTimer();
+              updateUI();
+              scheduleAIIfNeeded();
+            }
           }
         }
 
@@ -2505,13 +2675,44 @@
       btnRoll.addEventListener('click', () => triggerRoll());
 
       window.addEventListener('keydown', e => {
-        if (e.code === 'Space' && setupModal.classList.contains('hidden') && rulesModal.classList.contains('hidden') && victoryModal.classList.contains('hidden') && tourModal.classList.contains('hidden')) {
+        if (state.paused) return;
+        if (e.code === 'Space' && setupModal.classList.contains('hidden') && rulesModal.classList.contains('hidden') && victoryModal.classList.contains('hidden') && tourModal.classList.contains('hidden') && quitConfirmModal.classList.contains('hidden')) {
           const active = state.players[state.currentPlayerIdx];
           if (state.phase === 'READY_TO_ROLL' && active && !active.isAI) {
             e.preventDefault();
             triggerRoll();
           }
         }
+      });
+
+      function openFreshSetup() {
+        quitConfirmModal.classList.add('hidden');
+        setPaused(false);
+        clearTimeout(state.aiTimer);
+        state.turnTimerActive = false;
+        state.phase = 'SETUP';
+        btnPauseToggle.classList.add('hidden');
+        closeTour();
+        renderSetupModal();
+        setupModal.classList.remove('hidden');
+      }
+
+      function requestNewGame() {
+        const isInProgress = state.phase !== 'SETUP' && state.phase !== 'GAME_OVER';
+        if (isInProgress) {
+          quitConfirmModal.classList.remove('hidden');
+        } else {
+          openFreshSetup();
+        }
+      }
+
+      btnPauseToggle.addEventListener('click', () => setPaused(!state.paused));
+      document.getElementById('btnResumeOverlay').addEventListener('click', () => setPaused(false));
+      document.getElementById('btnQuitToSetup').addEventListener('click', requestNewGame);
+      document.getElementById('btnCancelQuit').addEventListener('click', () => quitConfirmModal.classList.add('hidden'));
+      document.getElementById('btnConfirmQuit').addEventListener('click', openFreshSetup);
+      quitConfirmModal.addEventListener('click', e => {
+        if (e.target === quitConfirmModal) quitConfirmModal.classList.add('hidden');
       });
 
       document.querySelectorAll('.pcount-btn').forEach(btn => {
@@ -2527,12 +2728,7 @@
         startNewMatch();
       });
 
-      document.getElementById('btnNewGame').addEventListener('click', () => {
-        clearTimeout(state.aiTimer);
-        closeTour();
-        renderSetupModal();
-        setupModal.classList.remove('hidden');
-      });
+      document.getElementById('btnNewGame').addEventListener('click', requestNewGame);
 
       document.getElementById('btnPlayAgain').addEventListener('click', () => startNewMatch());
       document.getElementById('btnChangeSetup').addEventListener('click', () => {
